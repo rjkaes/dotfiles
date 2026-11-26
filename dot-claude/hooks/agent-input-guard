@@ -12,9 +12,11 @@
 #      'fable') is denied outright.
 #   4. opus needs an 'ESCALATION:' justification line in the prompt.
 #   5. Implementation agents (feature-engineer, refactor-engineer,
-#      database-architect) need 'Goal:', 'Validation:' and 'Non-goals:' lines
-#      in the prompt, each with text after the colon. Goal: carries the end
-#      state and why, so the agent can decide cases the steps do not cover.
+#      database-architect) need 'Goal:', 'Context:', 'Escalate:',
+#      'Validation:' and 'Non-goals:' lines in the prompt, each with text after
+#      the colon. Goal: carries the end state and why, so the agent can decide
+#      cases the steps do not cover. Context: stops repeats of rejected paths;
+#      Escalate: names when to stop and report instead of deciding.
 #
 # Subagents may delegate, under exactly these same rules. A strict
 # equal-or-lesser-strength check against the caller's own model is not
@@ -56,6 +58,8 @@ printf '%s' "$input" | /opt/homebrew/bin/jq -c --arg pin "$pin" '
     {hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:"model=opus needs a prompt line \"ESCALATION: <why sonnet is insufficient or failed>\". Else use model=sonnet."}}
   elif (.subagent_type | IN("feature-engineer", "refactor-engineer", "database-architect")) then
     [ (if ((.prompt // "") | test("(^|\n)[ \t]*Goal:[ \t]*\\S")) then empty else "Goal: (end state + why)" end),
+      (if ((.prompt // "") | test("(^|\n)[ \t]*Context:[ \t]*\\S")) then empty else "Context: (prior decisions, what was tried, constraints)" end),
+      (if ((.prompt // "") | test("(^|\n)[ \t]*Escalate:[ \t]*\\S")) then empty else "Escalate: (when to stop and report)" end),
       (if ((.prompt // "") | test("(^|\n)[ \t]*Validation:[ \t]*\\S")) then empty else "Validation: (exact command + expected result)" end),
       (if ((.prompt // "") | test("(^|\n)[ \t]*Non-goals:[ \t]*\\S")) then empty else "Non-goals:" end) ] as $missing |
     if ($missing | length) == 0 then empty
