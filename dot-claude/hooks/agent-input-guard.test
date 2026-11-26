@@ -45,4 +45,19 @@ check "pinned opus agent unset model needs ESCALATION" deny "$(dispatch pinned-o
 check "pinned opus agent unset model with ESCALATION allowed" none "$(dispatch pinned-opus "" "$(printf 'ESCALATION: sonnet failed')")"
 rm -rf "$fixture"
 
+# superlite plugin agents: pin read from the installed plugin; superlite's
+# opus reviewer and fixer need no ESCALATION:.
+fixture=$(mktemp -d "$here/tmp/guard.XXXXXX")
+mkdir -p "$fixture/.claude/plugins" "$fixture/superlite/agents"
+printf '{"plugins":{"superlite@superlite-dev":[{"installPath":"%s/superlite"}]}}' "$fixture" > "$fixture/.claude/plugins/installed_plugins.json"
+for pair in implementer:sonnet final-reviewer:opus fixer-opus:opus; do
+  printf -- "---\nname: %s\nmodel: %s\n---\n" "${pair%%:*}" "${pair#*:}" > "$fixture/superlite/agents/${pair%%:*}.md"
+done
+check "superlite implementer unset model allowed" none "$(HOME=$fixture dispatch superlite:implementer "" "x")"
+check "superlite final-reviewer unset model allowed" none "$(HOME=$fixture dispatch superlite:final-reviewer "" "x")"
+check "superlite fixer-opus opus without ESCALATION allowed" none "$(HOME=$fixture dispatch superlite:fixer-opus opus "x")"
+check "superlite implementer opus without ESCALATION denied" deny "$(HOME=$fixture dispatch superlite:implementer opus "x")"
+check "superlite unknown agent unset model denied" deny "$(HOME=$fixture dispatch superlite:nosuch "" "x")"
+rm -rf "$fixture"
+
 exit $fail

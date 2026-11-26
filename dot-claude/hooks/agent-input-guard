@@ -7,10 +7,13 @@
 #      which bypasses the ESCALATION: rule. Exception: an agent whose
 #      frontmatter sets model: sonnet|haiku|opus (project or user agents dir)
 #      runs on that pin, which then gets rules 3-5 as if passed explicitly.
-#      An explicit model overrides the pin.
+#      An explicit model overrides the pin. superlite:<name> reads the pin
+#      from the installed superlite plugin's agents dir.
 #   3. model must be 'sonnet', 'haiku', or 'opus'. Anything else (notably
 #      'fable') is denied outright.
-#   4. opus needs an 'ESCALATION:' justification line in the prompt.
+#   4. opus needs an 'ESCALATION:' justification line in the prompt, except
+#      superlite:final-reviewer and superlite:fixer-opus: superlite pins them
+#      to opus by design and pastes its prime verbatim, so no line can be added.
 #   5. Implementation agents (feature-engineer, refactor-engineer,
 #      database-architect) need 'Goal:', 'Context:', 'Escalate:',
 #      'Validation:' and 'Non-goals:' lines in the prompt, each with text after
@@ -33,13 +36,24 @@
 input=$(cat)
 name=$(printf '%s' "$input" | /opt/homebrew/bin/jq -r '.tool_input.subagent_type // ""')
 pin=
-# Name check blocks path traversal; plugin agents (plugin:name) are not looked up.
+read_pin() { # model: line inside the frontmatter of agent file $1
+  /usr/bin/perl -ne 'if (/^---\s*$/) { exit if $s++; next } if ($s && /^model:\s*(sonnet|haiku|opus)\s*$/) { print $1; exit }' "$1"
+}
+# Name checks block path traversal; other plugin agents (plugin:name) are not looked up.
 case "$name" in
+  superlite:*)
+    agent=${name#superlite:}
+    case "$agent" in
+      ''|*[!A-Za-z0-9_-]*) ;;
+      *)
+        root=$(/opt/homebrew/bin/jq -r '.plugins["superlite@superlite-dev"][0].installPath // empty' "$HOME/.claude/plugins/installed_plugins.json" 2>/dev/null)
+        [ -n "$root" ] && [ -f "$root/agents/$agent.md" ] && pin=$(read_pin "$root/agents/$agent.md") ;;
+    esac ;;
   ''|*[!A-Za-z0-9_-]*) ;;
   *)
     for dir in "${CLAUDE_PROJECT_DIR:-.}/.claude/agents" "$HOME/.claude/agents"; do
       [ -f "$dir/$name.md" ] || continue
-      pin=$(/usr/bin/perl -ne 'if (/^---\s*$/) { exit if $s++; next } if ($s && /^model:\s*(sonnet|haiku|opus)\s*$/) { print $1; exit }' "$dir/$name.md")
+      pin=$(read_pin "$dir/$name.md")
       break
     done ;;
 esac
@@ -54,7 +68,7 @@ printf '%s' "$input" | /opt/homebrew/bin/jq -c --arg pin "$pin" '
     {hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:"set model: sonnet default, haiku for mechanical work, opus only with an ESCALATION: line. Agents whose frontmatter sets model: need none."}}
   elif (.model | IN("sonnet", "haiku", "opus") | not) then
     {hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:("model must be sonnet, haiku, or opus (opus needs an ESCALATION: line); not " + (.model | @json) + ".")}}
-  elif .model == "opus" and ((.prompt // "") | test("(^|\n)[ \t]*ESCALATION:[ \t]*\\S") | not) then
+  elif .model == "opus" and (.subagent_type | IN("superlite:final-reviewer", "superlite:fixer-opus") | not) and ((.prompt // "") | test("(^|\n)[ \t]*ESCALATION:[ \t]*\\S") | not) then
     {hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:"model=opus needs a prompt line \"ESCALATION: <why sonnet is insufficient or failed>\". Else use model=sonnet."}}
   elif (.subagent_type | IN("feature-engineer", "refactor-engineer", "database-architect")) then
     [ (if ((.prompt // "") | test("(^|\n)[ \t]*Goal:[ \t]*\\S")) then empty else "Goal: (end state + why)" end),
