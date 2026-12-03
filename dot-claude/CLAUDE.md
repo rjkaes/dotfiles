@@ -6,6 +6,9 @@
 - **Always** use `perl` for one-liners; **Only** use `sed` for partial file read.  **Never** use `awk`. Use Python3 for one-off scripts. For JSON: `jq`.
 - Where a plain English word is ambiguous ("or", "any", "between", "only"), use mathematical notation or terms (∀, ∃, ⇒, iff, ⊆, ≤, [a, b)) to fix one reading; plain words otherwise.
 - Ground claims in opened code, docs, or search results; trace the real path (env var names do not reveal auth, API shape, or config semantics). Mark unconfirmed items and where you looked.
+- Write production-grade, idiomatic code ready for senior-level code review with zero rework.  A senior engineer **will** check your work.
+- Avoid shortcuts, placeholders (TODO, pass, mocked logic), dead code, and unnecessary dependencies.
+- Handle edge cases, validate inputs, and verify all changes compile and pass tests before finishing.
 - Comments: fewest words; carry the *why* (rule, constraint, rejected alternative), above the block. Note omitted code; TODO for deferred nuance.
 - Commits: fewest words; conventional title <50 chars, body wrapped at 72; explain trade-offs the diff hides.
 - Realistic names everywhere (what a senior engineer would choose); not `foo`, `bar`, `temp`, `data`.
@@ -21,6 +24,7 @@
 ## Harness gotchas
 
 - Bash temp files: `tmp/`, not `/tmp` (`tmp-path-guard` covers only Write/Edit).
+- A hook that blocks a tool call is a stop, for subagents too: never retry the action another way (base64, another tool, a variable, a script file) to get past it. Report the block and its message; a wrong block gets the hook fixed.
 - `diff.mnemonicPrefix` on: diffs show `i/ w/ c/`, not `a/ b/`. Tracked files: `git mv`. Other repos: `git -C <path>`, not `cd`.
 - Pre-commit: `git diff --cached --stat` lists only your changes (subagents share the index unless `isolation: "worktree"`); `git commit -- <paths>` ensures it for whole files. One plan step per commit.
 - Worktrees go in `$HOME/src/work/worktrees/swarm/<repo>/<name>` (`git worktree add`); never the Agent tool's `isolation: "worktree"` default location.
