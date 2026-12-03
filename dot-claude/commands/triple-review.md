@@ -47,7 +47,7 @@ Report each reviewer's finding count as it lands. Do not predict pending results
 
 - Read the three returned JSON files. One fails `jq empty`: SendMessage its sub-agent to rewrite it.
 - Verify every object, `dropped` ones included.
-- Open each cited `file:line` in the repo and mark it Confirmed, Refuted or Could not confirm.
+- Group the objects of all three files by `file:line`. Open each location once and mark every object in its group Confirmed, Refuted or Could not confirm.
 - A null `file` or `line`: search the code for the claim and name where you looked.
 - Merge findings across reviewers only when they share a root cause. Name every reviewer that raised it.
 - Number findings once across all reviewers, so the user can say "fix 2 and 5".
