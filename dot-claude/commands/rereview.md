@@ -15,25 +15,23 @@ Change no code. Post nothing to GitHub.
 
 ## 2. Build the request ledger
 
-Fetch every review thread and review with one GraphQL call:
+Run `~/.claude/commands/rereview-skeleton.sh <n>` from the repo root.
+It saves the review threads, reviews and PR conversation to `tmp/rereview-<n>-raw.json` and `tmp/rereview-<n>-conversation.json`.
+It writes `tmp/rereview-<n>-skeleton.json` from them and prints its counts. Read only the skeleton.
+The skeleton drops threads with no reviewer comment and reviews with an empty body.
+It strips HTML comments (bot fingerprints) and cuts a body past 4000 characters.
+Fetch a cut body from its `url` only when the cut hides the request.
 
-```shell
-gh api graphql -F owner='{owner}' -F repo='{repo}' -F n=<n> -f query='query($owner:String!,$repo:String!,$n:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$n){author{login} headRefOid baseRefName reviewThreads(first:100){nodes{isResolved isOutdated path line originalLine comments(first:50){nodes{author{login} createdAt url body commit{oid} originalCommit{oid}}}}} reviews(first:100){nodes{author{login} state submittedAt url commit{oid} body}}}}}'
-```
-
-Also read the PR conversation: `gh api --paginate repos/{owner}/{repo}/issues/<n>/comments`.
-The author's replies and any "review response checklist" there name the fix commits.
+The author's replies in `threads[].comments` and any "review response checklist" in `conversation` name the fix commits.
 
 Write `tmp/rereview-<n>-requests.json`: one JSON array, one object per request, with keys:
 
-- `id`: R1, R2, ... in thread order, then review bodies, then conversation comments.
-- `by`: reviewer login. `url`: link to the comment.
-- `file`, `line`: from the thread, `originalLine` when `line` is null. Null for a review body.
+- `id`: R1, R2, ... in skeleton order: threads, reviews, conversation.
+- `by`, `url`, `file`, `line`, `reviewed_at`, `thread_resolved`: copied from the skeleton entry. Null where the skeleton has none.
+  A comment with two asks becomes two requests sharing its `url`.
 - `kind`: `change` (a defect or requested edit) or `question`.
 - `ask`: the request in one sentence, with its failure case if the reviewer gave one.
-- `reviewed_at`: the commit the comment was written against (full oid).
 - `author_reply`: what the author says was done, with the commits they name. Null if no reply.
-- `thread_resolved`: the thread's `isResolved`, null for non-thread requests.
 
 Requests come from every reviewer except the PR author, bots included.
 Skip approvals with an empty body, and comments with no request (thanks, +1).
@@ -47,21 +45,29 @@ The working tree is already a checkout of the PR. Run no `gh pr checkout`.
 - Reviewed commit present: `git range-diff <base-at-review>..<reviewed_at> origin/<base>..HEAD` shows what changed since the review. `<base-at-review>` is `git merge-base origin/<base> <reviewed_at>`.
   In it, `>` and `!` lines are the fix range. A stacked PR's old base commits show as `<` with no match; they are not fixes.
 - Reviewed commit gone: use the commits the author's replies name, matched to current commits by subject.
-- Write the fix range (commits and files) to `tmp/rereview-<n>-fixes.md`.
+- `<from>`: the parent of the oldest fix-range commit, `git rev-parse <oldest>^`.
+  An amended (`!`) commit moves `<from>` back to before it, so the diff never misses a fix.
+- Write `from: <full oid>` as the first line of `tmp/rereview-<n>-fixes.md`, then the fix range (commits and files).
 
-## 4. Run /triple-review with the ledger
+## 4. Run /triple-review on the fix range
 
-Invoke the Skill tool with skill `triple-review`, args `<n>`. Follow it, with these additions:
+Empty fix range: skip this step and report the request table alone.
+
+Invoke the Skill tool with skill `triple-review`, args `<n>`. Follow it, with these changes:
 
 - Skip its step 1 HEAD check: the working tree is already the PR.
   Still fetch the PR title and body, and paste them into each sub-agent prompt as its step 2 says.
-- Each of its three sub-agent prompts also says: "Read `tmp/rereview-<n>-requests.json` and `tmp/rereview-<n>-fixes.md`. For each request, check the current code does what the request asked. Report a request not done, half done, or done in a way that breaks something as a finding, with the request `id` in `claim`. Review the fix commits for new defects as closely as the original diff."
+- Scope is `<from>..HEAD`, `<from>` from `tmp/rereview-<n>-fixes.md`. Earlier rounds reviewed the code before `<from>`.
+  Skill args: `gemini-review` gets `<n> <from>` (its range mode). `code-review` gets `low`, scope `git diff <from> HEAD`. `ponytail:ponytail-review` gets `commits <from>..HEAD of PR #<n>`.
+- Each prompt also says: "Review the changes in `<from>..HEAD`. Read other code only to judge those changes. Report a defect outside them only when the changes cause it."
+- Only the `code-review` prompt also says: "Read `tmp/rereview-<n>-requests.json`. For each request, check the current code does what it asked. Report a request not done, half done, or done in a way that breaks something as a finding, with the request `id` in `claim`. Also write `tmp/rereview-<n>-requests-check.json`: one JSON array, one object per request, keys `id`, `status` (`done`, `partial`, `not done`, `answered`), `file`, `line`, `note`. Run `jq empty` on it and rewrite it until it passes."
+  Gemini is weaker on deep logic (its SKILL.md), and step 5 checks every request at HEAD again, so one sub-agent's ledger check is enough.
 - Add the focus note, if any, to each sub-agent prompt.
 - Its step 4 report comes after this command's request table (step 5 below). Keep its numbering and its verdict rules.
 
-## 5. Verify each request yourself
+## 5. Check the sub-agents' claims against the code
 
-Sub-agent results do not settle a request. For every ledger entry, open the code at HEAD and decide:
+Open no code until all three sub-agents have returned. Their results do not settle a request. For every ledger entry, take its entry in `tmp/rereview-<n>-requests-check.json` and every finding whose `claim` names its `id`, open the code at HEAD, check each claim, and decide:
 
 - `Resolved`: the code does what was asked, and the reviewer's failure case can no longer happen. Name the test that pins it, or say none does.
 - `Partial`: part done. Say which part is missing.

@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Builds tmp/rereview-<n>-skeleton.json for /rereview step 2: every review
+# thread, review and PR comment from reviewers, trimmed so the model reads
+# the requests without bot boilerplate. Run from the PR's repo root.
+# GraphQL and jq programs below use $ variables of their own, not shell ones.
+# shellcheck disable=SC2016
+set -euo pipefail
+
+usage() { echo "usage: ${0##*/} <pr-number>" >&2; exit 2; }
+[[ $# -eq 1 && $1 =~ ^[1-9][0-9]*$ ]] || usage
+n=$1
+
+mkdir -p tmp
+raw=tmp/rereview-$n-raw.json
+conversation=tmp/rereview-$n-conversation.json
+skeleton=tmp/rereview-$n-skeleton.json
+
+# ponytail: first:100 threads, first:50 comments per thread, first:100
+# reviews, no pagination; upgrade when a PR exceeds them.
+gh api graphql -F owner='{owner}' -F repo='{repo}' -F n="$n" -f query='
+query($owner: String!, $repo: String!, $n: Int!) {
+  repository(owner: $owner, name: $repo) {
+    pullRequest(number: $n) {
+      author { login } headRefOid baseRefName
+      reviewThreads(first: 100) { nodes {
+        isResolved isOutdated path line originalLine
+        comments(first: 50) { nodes {
+          author { login } createdAt url body commit { oid } originalCommit { oid }
+        } }
+      } }
+      reviews(first: 100) { nodes {
+        author { login } state submittedAt url commit { oid } body
+      } }
+    }
+  }
+}' >"$raw"
+
+# --paginate prints one JSON array per page; --slurpfile plus add joins them.
+gh api --paginate "repos/{owner}/{repo}/issues/$n/comments" >"$conversation"
+
+# Bodies lose HTML comments (bot fingerprints) and stop at 4000 chars, with
+# a marker naming the full length so the reader knows to fetch the url.
+jq --slurpfile conv "$conversation" '
+def trim_body:
+  (. // "") | gsub("<!--[\\s\\S]*?-->"; "")
+  | if length > 4000 then .[0:4000] + "\n[cut at 4000 of \(length) chars; full text at url]" else . end;
+.data.repository.pullRequest as $pr | $pr.author.login as $a | {
+  author: $a, head: $pr.headRefOid, base: $pr.baseRefName,
+  threads: [$pr.reviewThreads.nodes[]
+    | (.comments.nodes | map(select(.author.login != $a))) as $rev
+    | select($rev | length > 0)
+    | {by: $rev[0].author.login, url: $rev[0].url, file: .path, line: (.line // .originalLine),
+       reviewed_at: $rev[0].originalCommit.oid, thread_resolved: .isResolved, outdated: .isOutdated,
+       comments: [.comments.nodes[] | {by: .author.login, at: .createdAt, body: (.body | trim_body)}]}],
+  reviews: [$pr.reviews.nodes[] | select(.author.login != $a and (.body | length) > 0)
+    | {by: .author.login, url, state, reviewed_at: .commit.oid, body: (.body | trim_body)}],
+  conversation: [($conv | add // [])[]
+    | {by: .user.login, url: .html_url, at: .created_at, body: (.body | trim_body)}]
+}' "$raw" >"$skeleton"
+
+jq -r --arg path "$skeleton" \
+  '"\($path): \(.threads | length) threads, \(.reviews | length) reviews, \(.conversation | length) comments"' "$skeleton"

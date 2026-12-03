@@ -36,6 +36,7 @@ Accept either form:
 - **Bare number** (`496` or `#496`) → use the current repo (`gh repo view --json nameWithOwner -q .nameWithOwner`).
 
 If the argument is empty or `branch`, use branch mode (§1a) in place of steps 2 and 3.
+Two words, the second a commit (`git rev-parse --verify --quiet <word>^{commit}` succeeds): range mode (§1b).
 
 ### 1a. Branch mode: gather the current branch
 
@@ -46,6 +47,17 @@ Branch mode reviews committed and uncommitted changes on the current branch agai
 - Intent: `git log --format='%s%n%n%b' <base>..HEAD`. Paraphrase it for the template's summary, and replace `PR #<n> "<title>" on <repo>` with `branch <branch> (diff against <base>, uncommitted changes included) on <repo>`.
 - Diff: `git diff --merge-base <base> > tmp/<slug>.diff`. Untracked files are absent; `git add -N <path>` adds them to the diff without staging content.
 - Files to inline: `git diff --merge-base <base> --name-only --diff-filter=d`. The working tree is the reviewed code, so step 3 is always "HEAD == headRefOid".
+
+### 1b. Range mode: the PR's commits after `<from>`
+
+Range mode reviews only the changes after `<from>`, such as a re-review of fix commits.
+The PR head must be checked out: `git rev-parse HEAD` equals its `headRefOid`. Otherwise stop and say so.
+
+- Run step 2's `gh pr view` for metadata. Skip its `gh pr diff` calls.
+- Slug: `pr-<n>-since-<first 12 chars of <from>>`. Every `pr-<n>` path in steps 4 to 6 becomes `<slug>`.
+- Diff: `git diff <from> HEAD > tmp/<slug>.diff`.
+- Files to inline: `git diff <from> HEAD --name-only --diff-filter=d`. Step 3 is always "HEAD == headRefOid".
+- In the template, replace `PR #<n> "<title>" on <repo>` with `PR #<n> "<title>" on <repo>, only the commits after <from> (earlier commits were reviewed before)`.
 
 ### 2. Gather PR metadata + diff
 
