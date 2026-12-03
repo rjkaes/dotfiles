@@ -58,11 +58,11 @@ Invoke the Skill tool with skill `triple-review`, args `<n>`. Follow it, with th
 - Skip its step 1 HEAD check: the working tree is already the PR.
   Still fetch the PR title and body, and paste them into each sub-agent prompt as its step 2 says.
 - Scope is `<from>..HEAD`, `<from>` from `tmp/rereview-<n>-fixes.md`. Earlier rounds reviewed the code before `<from>`.
-  Skill args: `gemini-review` gets `<n> <from>` (its range mode). `code-review` gets `low`, scope `git diff <from> HEAD`. `ponytail:ponytail-review` gets `commits <from>..HEAD of PR #<n>`.
-- Each prompt also says: "Review the changes in `<from>..HEAD`. Read other code only to judge those changes. Report a defect outside them only when the changes cause it."
+  The script leg's command ends `<n> <from>` instead of `<n>` (range mode); its `--findings-out` path keeps `<n>`. `code-review` gets `low`, scope `git diff <from> HEAD`. `ponytail:ponytail-review` gets `commits <from>..HEAD of PR #<n>`.
+- Each skill-leg prompt also says: "Review the changes in `<from>..HEAD`. Read other code only to judge those changes. Report a defect outside them only when the changes cause it."
 - Only the `code-review` prompt also says: "Read `tmp/rereview-<n>-requests.json`. For each request, check the current code does what it asked. Report a request not done, half done, or done in a way that breaks something as a finding, with the request `id` in `claim`. Also write `tmp/rereview-<n>-requests-check.json`: one JSON array, one object per request, keys `id`, `status` (`done`, `partial`, `not done`, `answered`), `file`, `line`, `note`. Run `jq empty` on it and rewrite it until it passes."
   Gemini is weaker on deep logic (its SKILL.md), and step 5 checks every request at HEAD again, so one sub-agent's ledger check is enough.
-- Add the focus note, if any, to each sub-agent prompt.
+- Add the focus note, if any, to each skill-leg prompt, and to the script leg as `--focus <note>`, shell-quoted.
 - Its step 4 report comes after this command's request table (step 5 below). Keep its numbering and its verdict rules.
 
 ## 5. Check the sub-agents' claims against the code
