@@ -15,13 +15,14 @@ The report lists every finding at every severity. The user picks what gets fixed
 - They differ: stop and ask before `gh pr checkout $ARGUMENTS`. It changes the working tree.
 - Fetch the PR's intent: `gh pr view $ARGUMENTS --json title,body`.
 
-## 2. Run the three reviews in parallel sub-agents
+## 2. Run the three reviews in parallel
 
-Send three Agent calls in one message, all `subagent_type: claude`.
+Start all three in one message.
 
-- Script leg, `model: haiku`. Its prompt says: "Run `~/.claude/skills/gemini-review/gemini-review.sh --nits --findings-out tmp/triple-review-$ARGUMENTS-gemini-review.json $ARGUMENTS` from the repo root, Bash timeout 1800000 ms. Return its exit code and stdout verbatim. Read no file and run no other command. On a non-zero exit, return its stderr verbatim and stop."
-  The script does every `gemini-review` step but verification, which step 3 does. Haiku only runs it, so it has nothing to make up.
-- Skill legs, `model: sonnet`. Each prompt names one skill for the sub-agent to invoke with the Skill tool:
+- Script leg: one Bash call with `run_in_background: true`, from the repo root: `~/.claude/skills/gemini-review/gemini-review.sh --nits --findings-out tmp/triple-review-$ARGUMENTS-gemini-review.json $ARGUMENTS`.
+  The script does every `gemini-review` step but verification, which step 3 does. It needs no judgment and prints about 6 lines, so no sub-agent runs it, and a background run has no 10-minute foreground limit.
+  A non-zero exit: report its stderr and go on with the other two reviewers.
+- Skill legs: two Agent calls, `subagent_type: claude`, `model: sonnet`. Each prompt names one skill for the sub-agent to invoke with the Skill tool:
   - `code-review` with args `low`. Scope: `git diff origin/<base>...HEAD` for PR #$ARGUMENTS.
   - `ponytail:ponytail-review` with args `PR #$ARGUMENTS`.
 

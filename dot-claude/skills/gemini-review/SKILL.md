@@ -27,11 +27,11 @@ This is the PR-scoped sibling of `consult-gemini`. Where `consult-gemini` review
 
 ## Workflow
 
-`gemini-review.sh`, next to this file, does every step but verification: argument parsing, gathering, prompt assembly, the `ask-gemini` run, and JSON extraction with one retry. Every step is mechanical, so any model can run it, haiku included, and none can invent its output. The script appends the full diff and, when the PR head is checked out, the full text of each changed file, so Gemini starts with every hunk and its surrounding code. Each tool call costs a model round trip, and Gemini pages files 60 to 150 lines per `read_file`: on a 15-file PR, inlining plus the template's tool-use rules cut model calls from 43-67 to 5-18 and time from 492-609 s to about 408 s. The rest is thinking: Flash Medium spends 35k to 55k thinking tokens per review (5 to 7 minutes) whatever the scope, so splitting one review into parallel narrower runs does not shorten it (measured: each part took 262-405 s).
+`gemini-review.sh`, next to this file, does every step but verification: argument parsing, gathering, prompt assembly, the `ask-gemini` run, and JSON extraction with one retry. Every step is mechanical, so a caller runs it with Bash and no model interprets anything before step 2. The script appends the full diff and, when the PR head is checked out, the full text of each changed file, so Gemini starts with every hunk and its surrounding code. Each tool call costs a model round trip, and Gemini pages files 60 to 150 lines per `read_file`: on a 15-file PR, inlining plus the template's tool-use rules cut model calls from 43-67 to 5-18 and time from 492-609 s to about 408 s. The rest is thinking: Flash Medium spends 35k to 55k thinking tokens per review (5 to 7 minutes) whatever the scope, so splitting one review into parallel narrower runs does not shorten it (measured: each part took 262-405 s).
 
 ### 1. Run the script
 
-From the repo, with a Bash timeout of 1800000 ms:
+From the repo. Reviews take 5 to 7 minutes and a foreground Bash call stops at 10, so run it with `run_in_background: true`:
 
 ```bash
 ~/.claude/skills/gemini-review/gemini-review.sh [--nits] [--focus TEXT] [--findings-out PATH] [<pr-url|n> [<from>] | branch]
@@ -46,7 +46,7 @@ From the repo, with a Bash timeout of 1800000 ms:
 
 Exit 2 is a usage error. Exit 1 prints its reason on stderr: an empty diff, a range without the PR head, an `ask-gemini` failure, or no valid JSON after one `--resume` retry. Stdout ends with `capture:`, `json:`, `findings:`, `session:`, an optional `findings-out:` and `verdict:` lines. A follow-up round on the same review: `ask-gemini --resume <session>`.
 
-A caller that keeps its context small dispatches the command to a `claude` agent with `model: haiku`, which runs it and returns its stdout verbatim.
+A caller with other work to do runs it with Bash `run_in_background: true` and reads its stdout, about 6 lines, when it ends. A background run has no 10-minute foreground limit.
 
 ### 2. Integrate findings
 

@@ -65,9 +65,9 @@ Invoke the Skill tool with skill `triple-review`, args `<n>`. Follow it, with th
 - Add the focus note, if any, to each skill-leg prompt, and to the script leg as `--focus <note>`, shell-quoted.
 - Its step 4 report comes after this command's request table (step 5 below). Keep its numbering and its verdict rules.
 
-## 5. Check the sub-agents' claims against the code
+## 5. Check the reviewers' claims against the code
 
-Open no code until all three sub-agents have returned. Their results do not settle a request. For every ledger entry, take its entry in `tmp/rereview-<n>-requests-check.json` and every finding whose `claim` names its `id`, open the code at HEAD, check each claim, and decide:
+Open no code until all three reviewers have returned. Their results do not settle a request. For every ledger entry, take its entry in `tmp/rereview-<n>-requests-check.json` and every finding whose `claim` names its `id`, open the code at HEAD, check each claim, and decide:
 
 - `Resolved`: the code does what was asked, and the reviewer's failure case can no longer happen. Name the test that pins it, or say none does.
 - `Partial`: part done. Say which part is missing.
