@@ -224,15 +224,6 @@
         ]
       },
       {
-        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*trueline_edit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/Users/rjk/.claude/hooks/no-gemini-guard"
-          }
-        ]
-      },
-      {
         "matcher": "SubagentHandback",
         "hooks": [
           {
