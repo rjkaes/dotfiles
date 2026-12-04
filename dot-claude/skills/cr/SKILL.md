@@ -100,12 +100,12 @@ Wait for the user. Act on each instruction by finding number:
 
 Someone else's PR:
 
-1. Invoke the Skill tool with skill `gh-pr-review-post` and follow its schema and comment rules.
+1. Invoke the Skill tool with skills `gh-pr-review-post` (schema and comment rules) and `github-voice` (wording of every comment and the summary).
 2. Write `tmp/cr-<n>-comments.json`. Types: Important is `issue`, Your call is `suggestion`, Might not matter and optional are `nitpick`, a question is `question`.
    Use a ```suggestion block when the fix is a few lines inside one diff hunk.
    State each comment on its merits. Never name a reviewer, model or tool.
    Research caveats meant for the user stay out of comments.
-3. Show each draft's description and detail. Apply the user's edits.
+3. Show each draft's description and detail. Apply the user's edits, then log the general ones as `github-voice` Corrections say.
 4. Ask for the action: Comment, Approve or Request changes.
 5. Run `gh-pr-review-post <n> --event <action> --summary tmp/cr-<n>-summary.md --dry-run < tmp/cr-<n>-comments.json`, then the same without `--dry-run`.
    Write the summary file first: one or two sentences, no finding repeated.

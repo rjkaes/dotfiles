@@ -10,6 +10,15 @@ Posts a whole review (body + every inline comment) in a single
 `gh api .../pulls/N/comments` for review findings: each such call spawns its own
 orphan review record on the PR.
 
+## Voice (load first)
+
+Before writing any finding or summary, invoke the Skill tool with skill
+`github-voice`. A subagent without the Skill tool reads
+`~/.claude/skills/github-voice/SKILL.md` and `phrasings.md`. The voice sets
+wording only. The schema, the alert boxes, the verdict and the order of
+`detail` below stay as written; its "Via gh-pr-review-post" section maps one
+to the other.
+
 ## Invocation
 
 ```bash
@@ -143,7 +152,7 @@ match the PR head.
 
 ## Workflow
 
-1. Collect findings, write to `tmp/findings.json` (project-local `tmp/`, not `/tmp`).
+1. Load `github-voice`. Collect findings, write to `tmp/findings.json` (project-local `tmp/`, not `/tmp`).
 2. `--dry-run` first on anything nontrivial; it validates the schema and prints
    the exact payload.
 3. Post for real. Non-zero exit means nothing was posted, the submit is atomic.
