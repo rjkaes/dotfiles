@@ -8,14 +8,15 @@
 # shellcheck disable=SC2016
 set -euo pipefail
 
-usage() { echo "usage: ${0##*/} <pr-number> [--context <lines>] [--fixes <fixes.md>]" >&2; exit 2; }
+usage() { echo "usage: ${0##*/} <pr-number> [--context <lines>] [--fixes <fixes.md>] [--architecture]" >&2; exit 2; }
 [[ $# -ge 1 && $1 =~ ^[1-9][0-9]*$ ]] || usage
 n=$1; shift
-context=5 fixes=''
+context=5 fixes='' architecture=0
 while [[ $# -gt 0 ]]; do
   case $1 in
     --context) [[ $# -ge 2 && $2 =~ ^[0-9]+$ ]] || usage; context=$2; shift 2 ;;
     --fixes) [[ $# -ge 2 ]] || usage; fixes=$2; shift 2 ;;
+    --architecture) architecture=1; shift ;;
     *) usage ;;
   esac
 done
@@ -23,6 +24,8 @@ done
 
 # Prefix letters give every finding an id (g3, c1, p2) to map to a number.
 reviewers=(gemini-review:g code-review:c ponytail-review:p)
+# /cr's fourth reviewer; opt-in, so a stale file never joins a plain run.
+((architecture)) && reviewers+=(architecture:a)
 records=$(mktemp) raw=$(mktemp) tags=$(mktemp)
 trap 'rm -f "$records" "$raw" "$tags"' EXIT
 invalid=0 total=0
