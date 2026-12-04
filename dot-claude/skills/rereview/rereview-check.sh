@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Prints /rereview step 5's evidence for each request: the ask, the author's
+# reply, the code-review sub-agent's check, the findings naming the request
+# id, and the code at the checked line, so the model checks every request
+# from one listing instead of querying the ledger and reading whole files.
+# jq programs below use $ variables of their own, not shell ones.
+# shellcheck disable=SC2016
+set -euo pipefail
+
+usage() { echo "usage: ${0##*/} <pr-number> [--context <lines>]" >&2; exit 2; }
+die() { echo "rereview-check: $1" >&2; exit 1; }
+[[ $# -ge 1 && $1 =~ ^[1-9][0-9]*$ ]] || usage
+n=$1; shift
+context=5
+if [[ $# -gt 0 ]]; then
+  [[ $# -eq 2 && $1 == --context && $2 =~ ^[0-9]+$ ]] || usage
+  context=$2
+fi
+
+requests=tmp/rereview-$n-requests.json
+check=tmp/rereview-$n-requests-check.json
+[[ -s $requests ]] || die "missing $requests; run step 2 first"
+findings=$(mktemp) empty=$(mktemp)
+trap 'rm -f "$findings" "$empty"' EXIT
+echo '[]' >"$empty"
+
+# Same files, order and prefixes as triple-review-merge.sh, so ids match its listing.
+for entry in gemini-review:g code-review:c ponytail-review:p; do
+  path=tmp/triple-review-$n-${entry%%:*}.json
+  [[ -f $path ]] || continue
+  jq -e 'type == "array"' "$path" >/dev/null 2>&1 || die "$path is not a JSON array; rerun triple-review-merge.sh $n"
+  jq -c --arg p "${entry##*:}" 'to_entries[] | .value + {id: "\($p)\(.key + 1)"}' "$path" >>"$findings"
+done
+if [[ -f $check ]]; then
+  jq -e 'type == "array" and all(.[]; type == "object")' "$check" >/dev/null 2>&1 ||
+    die "$check is not a JSON array of objects; SendMessage the code-review sub-agent to rewrite it"
+else
+  echo "check: missing $check"
+  check=$empty
+fi
+
+jq -rn --slurpfile req "$requests" --slurpfile chk "$check" --slurpfile found "$findings" '
+  def flat: tostring | gsub("\\s+"; " ");
+  def ln: if (tostring | test("^[1-9][0-9]*$")) then tostring | tonumber else null end;
+  def ids: if . == [] then "none" else map(flat) | join(",") end;
+  $req[0] as $requests | $chk[0] as $checks
+  | "requests: \($requests | length), checks: \($checks | length)",
+    "requests with no check: \([$requests[].id] - [$checks[].id] | ids)",
+    "checks with no request: \([$checks[].id] - [$requests[].id] | ids)",
+    ($requests[] as $q
+      | [$checks[] | select(.id == $q.id)] as $qc
+      | "",
+        "== \($q.id) \($q.kind) by \($q.by // "?")\(if $q.thread_resolved then ", thread resolved" else "" end) ==",
+        "ask: \($q.ask | flat)",
+        "reply: \($q.author_reply // "none" | flat)",
+        "reviewed at: \(if $q.file then "\($q.file):\($q.line // "?")" else "no location" end)",
+        (if $qc == [] then "check: none"
+         else $qc[] | "check: \(.status // "?") at \(.file // "?"):\(.line // "?") | \(.note // "" | flat)" end),
+        ($found[] | select(.claim | tostring | test("\\b\($q.id)\\b"))
+          | "  \(.id) [\(.severity // "?")] \(.claim | flat) | fix: \(.fix // "none" | flat)"
+            + (if .dropped then " | dropped: \(.dropped | flat)" else "" end)),
+        # The checked line is current; the review-time line may have moved since.
+        ([($qc[] | select(.file != null and (.line | ln) != null) | {file, line: (.line | ln), at: "checked line"}),
+          ($q | select(.file != null and (.line | ln) != null) | {file, line: (.line | ln), at: "review-time line, may have moved"})]
+          | first // empty
+          | "@@\t\(.file)\t\(.line)\t\(.at)"))
+' | while IFS= read -r row; do
+  if [[ $row != @@* ]]; then
+    printf '%s\n' "$row"
+    continue
+  fi
+  IFS=$'\t' read -r _ file line at <<<"$row"
+  if [[ ! -f $file ]]; then
+    printf -- '-- %s:%s not in the working tree --\n' "$file" "$line"
+    continue
+  fi
+  printf -- '-- %s:%s (%s) --\n' "$file" "$line" "$at"
+  first=$((line > context ? line - context : 1))
+  # ">" marks the cited line.
+  CITED=$line FIRST=$first LAST=$((line + context)) perl -ne 'printf("%6d%s %s", $., ($. == $ENV{CITED} ? ">" : " "), $_) if $. >= $ENV{FIRST}; exit if $. >= $ENV{LAST}' -- "$file"
+done

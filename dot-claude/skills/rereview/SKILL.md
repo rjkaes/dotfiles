@@ -69,11 +69,16 @@ Invoke the Skill tool with skill `triple-review`, args `<n>`. Follow it, with th
 - Only the `code-review` prompt also says: "Read `tmp/rereview-<n>-requests.json`. For each request, check the current code does what it asked. Report a request not done, half done, or done in a way that breaks something as a finding, with the request `id` in `claim`. Also write `tmp/rereview-<n>-requests-check.json`: one JSON array, one object per request, keys `id`, `status` (`done`, `partial`, `not done`, `answered`), `file`, `line`, `note`. Run `jq empty` on it and rewrite it until it passes."
   Gemini is weaker on deep logic (its SKILL.md), and step 5 checks every request at HEAD again, so one sub-agent's ledger check is enough.
 - Add the focus note, if any, to each skill-leg prompt, and to the script leg as `--focus <note>`, shell-quoted.
+- Its step 3 merge command adds `--fixes tmp/rereview-<n>-fixes.md`. Each finding then carries `[fix range]` or `[pre-existing]`: git blame of its cited line against the fix commits.
+  `[uncommitted]` or `[no blame]` (line past the end, file gone): place the finding by hand.
 - Its step 4 report comes after this command's request table (step 5 below). Keep its numbering and its verdict rules.
 
 ## 5. Check the reviewers' claims against the code
 
-Open no code until all three reviewers have returned. Their results do not settle a request. For every ledger entry, take its entry in `tmp/rereview-<n>-requests-check.json` and every finding whose `claim` names its `id`, open the code at HEAD, check each claim, and decide:
+Open no code until all three reviewers have returned. Their results do not settle a request.
+Run `~/.claude/skills/rereview/rereview-check.sh <n>`. For every ledger entry it prints the ask, the author's reply, its `requests-check.json` entry, every finding whose `claim` names its `id`, and the code around the checked line (else the review-time line).
+It also lists requests with no check: check those from the code yourself. Open more code, with `Read` and `offset`/`limit`, only when a claim depends on code outside the window.
+Check each claim and decide:
 
 - `Resolved`: the code does what was asked, and the reviewer's failure case can no longer happen. Name the test that pins it, or say none does.
 - `Partial`: part done. Say which part is missing.
@@ -89,7 +94,7 @@ Where a fix lives in another PR, check that PR is merged into the base and the c
 ## 6. Report
 
 1. Request table: `id | by | ask | status | evidence (file:line, commit, test)`, one row per ledger entry.
-2. The `/triple-review` report, numbered as it numbers findings. Mark each finding `fix range` when its line is in a commit from `tmp/rereview-<n>-fixes.md`, else `pre-existing`.
+2. The `/triple-review` report, numbered as it numbers findings. Mark each finding `fix range` or `pre-existing` from its merge-script tag (step 4).
 3. End with one verdict line:
    - `Verdict: Ship.` when every request is `Resolved`, `Resolved differently` and closed, or `Answered`, and no Must fix finding remains.
    - Otherwise `Verdict: <ids and numbers> first.`, naming the open requests and the findings to fix (`R2, 3 and 5 first.`).
