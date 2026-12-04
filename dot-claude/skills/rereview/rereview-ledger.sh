@@ -40,8 +40,18 @@ jq -n --slurpfile sk "$skeleton" --slurpfile asks "$asks" '
 ' >"$requests.tmp"
 mv "$requests.tmp" "$requests"
 
+# The review legs read this so they do not report a settled request again as
+# a new finding; it carries only the ask and the reply, not the threads.
+settled=tmp/rereview-$n-settled.md
+jq -r '
+  def flat: tostring | gsub("\\s+"; " ");
+  "# Requests from earlier review rounds", "",
+  (.[] | "- \(.id) \(.kind)\(if .file then ", \(.file):\(.line // "?")" else "" end): \(.ask | flat) | reply: \(.author_reply // "none" | flat)")
+' "$requests" >"$settled"
+
 jq -r --slurpfile sk "$skeleton" --arg path "$requests" '
   ([$sk[0] | (.threads, .reviews, .conversation)[] | .src] - [.[].src]) as $skipped
   | "\($path): \(length) requests (\(map(select(.kind == "change")) | length) change, \(map(select(.kind == "question")) | length) question)",
     "sources with no request: \(if $skipped == [] then "none" else $skipped | join(",") end)"
 ' "$requests"
+echo "settled: $settled"

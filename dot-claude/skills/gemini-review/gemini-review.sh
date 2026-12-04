@@ -9,22 +9,25 @@ source "${BASH_SOURCE[0]%/*}/gh-quiet.sh"
 
 usage() {
   cat >&2 <<'EOF'
-usage: gemini-review.sh [--nits] [--focus TEXT] [--findings-out PATH] [<pr-number|pr-url> [<from-commit>] | branch]
+usage: gemini-review.sh [--nits] [--focus TEXT] [--settled FILE] [--findings-out PATH] [<pr-number|pr-url> [<from-commit>] | branch]
   no target, or "branch": the current branch against origin's default branch
   <pr> <from-commit>: only the PR's commits after <from>; needs the PR head checked out
   --nits: report style nits as Low instead of skipping them
   --focus TEXT: add TEXT to the prompt as the reviewer's focus
+  --settled FILE: add FILE's requests from earlier rounds, not to be reported again
   --findings-out PATH: also write [{file,line,quote,severity,claim,fix,dropped:null}] to PATH
 EOF
   exit 2
 }
 die() { echo "gemini-review: $*" >&2; exit 1; }
 
-nits=0 focus='' findings_out=''
+nits=0 focus='' settled='' findings_out=''
 while [[ $# -gt 0 && $1 == --* ]]; do
   case $1 in
     --nits) nits=1; shift ;;
     --focus) [[ $# -ge 2 ]] || usage; focus=$2; shift 2 ;;
+    # Read now: the path is relative to the caller's directory.
+    --settled) [[ $# -ge 2 ]] || usage; [[ -r $2 ]] || die "cannot read $2"; settled=$(<"$2"); shift 2 ;;
     --findings-out) [[ $# -ge 2 ]] || usage; findings_out=$2; shift 2 ;;
     --) shift; break ;;
     *) usage ;;
@@ -151,6 +154,7 @@ Rules (mandatory):
 
 EOF
   [[ -z $focus ]] || printf 'Reviewer focus: %s\n\n' "$focus"
+  [[ -z $settled ]] || printf 'Settled in earlier review rounds: the author fixed or answered each, and a separate check covers them. Report one again only when this diff changed its code and made it worse, and name its id in the claim.\n\n%s\n\n' "$settled"
   printf 'Deliverable: one JSON object and nothing else: no code fence, no prose. List findings most-severe first (%s). Keys come in this order, so evidence precedes every conclusion (rule 2) and the overall verdict comes last:\n' "$nit_rule"
   cat <<'EOF'
 

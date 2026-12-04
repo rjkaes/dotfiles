@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prints /rereview step 5's evidence for each request: the ask, the author's
-# reply, the code-review sub-agent's check, the findings naming the request
+# reply, the request-check sub-agent's check, the findings naming the request
 # id, and the code at the checked line, so the model checks every request
 # from one listing instead of querying the ledger and reading whole files.
 # jq programs below use $ variables of their own, not shell ones.
@@ -20,8 +20,8 @@ fi
 requests=tmp/rereview-$n-requests.json
 check=tmp/rereview-$n-requests-check.json
 [[ -s $requests ]] || die "missing $requests; run step 2 first"
-findings=$(mktemp) empty=$(mktemp)
-trap 'rm -f "$findings" "$empty"' EXIT
+findings=$(mktemp) empty=$(mktemp) anchored=$(mktemp)
+trap 'rm -f "$findings" "$empty" "$anchored"' EXIT
 echo '[]' >"$empty"
 
 # Same files, order and prefixes as triple-review-merge.sh, so ids match its listing.
@@ -33,11 +33,15 @@ for entry in gemini-review:g code-review:c ponytail-review:p; do
 done
 if [[ -f $check ]]; then
   jq -e 'type == "array" and all(.[]; type == "object")' "$check" >/dev/null 2>&1 ||
-    die "$check is not a JSON array of objects; SendMessage the code-review sub-agent to rewrite it"
+    die "$check is not a JSON array of objects; SendMessage the request-check sub-agent to rewrite it"
 else
   echo "check: missing $check"
   check=$empty
 fi
+# Each check's quote is the code it rests on: anchoring moves a stale line to
+# that code and tags a quote found nowhere, which marks invented evidence.
+jq -c '.[]' "$check" | perl "${BASH_SOURCE[0]%/*}/../triple-review/anchor-quotes.pl" | jq -s . >"$anchored"
+check=$anchored
 
 jq -rn --slurpfile req "$requests" --slurpfile chk "$check" --slurpfile found "$findings" '
   def flat: tostring | gsub("\\s+"; " ");
@@ -62,7 +66,7 @@ jq -rn --slurpfile req "$requests" --slurpfile chk "$check" --slurpfile found "$
         "reply: \($q.author_reply // "none" | flat)",
         "reviewed at: \(if $q.file then "\($q.file | at):\($q.line // "?")" else "no location" end)",
         (if $qc == [] then "check: none"
-         else $qc[] | "check: \(.status // "?") at \(.file | at):\(.line // "?") | \(.note // "" | flat)" end),
+         else $qc[] | "check: \(.status // "?") at \(.file | at):\(.line // "?")\(if .anchor then " [\(.anchor)]" else "" end) | \(.note // "" | flat)" end),
         ($found[] | select(.claim | tostring | test("\\b\($q.id)\\b"))
           | "  \(.id) [\(.severity // "?")] \(.claim | flat) | fix: \(.fix // "none" | flat)"
             + (if .dropped then " | dropped: \(.dropped | flat)" else "" end)),
@@ -99,7 +103,7 @@ while IFS= read -r row; do
     fi
   done
   note=
-  ((${#owners[@]})) && note=", lines in $(IFS=,; echo "${owners[*]}")'s window omitted"
+  ((${#owners[@]})) && note=", lines shown under $(IFS=,; echo "${owners[*]}") omitted"
   printf -- '-- %s:%s (%s%s) --\n' "$fid" "$line" "$at" "$note"
   # ">" marks the cited line.
   CITED=$line FIRST=$first LAST=$last SKIP=$(IFS=,; echo "${skip[*]}") perl -ne '
