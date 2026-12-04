@@ -1,0 +1,58 @@
+#!/opt/homebrew/bin/dash
+
+# Make sure the github-voice skill is loaded before text is posted to GitHub.
+# Fires on commands that publish prose (PR bodies, review and issue comments,
+# gh-pr-review-post), not on reads. The first post per session and agent is
+# denied once with the instruction to load the skill; the retry passes. A
+# transcript that already holds the skill heading passes at once; the heading
+# is structural, so prose edits to the skill do not break the check.
+# Rejected: an advisory hook (its context lands after the first post has gone
+# out), and a hard block until loaded (a subagent without the Skill tool could
+# never post). Same ask-once shape as docs-gate. Fails open: no command, no
+# session id, or an unreadable state dir.
+# Heuristic, not a shell parse: newlines become spaces so heredoc bodies
+# (PR text) cannot start a match, and a `gh api` call is cut at the next
+# separator.
+
+export LC_ALL=C
+jq=/opt/homebrew/bin/jq
+
+input=$(cat)
+cmd=$(printf '%s' "$input" | $jq -r '.tool_input.command // empty' 2>/dev/null)
+[ -n "$cmd" ] || exit 0
+flat=$(printf '%s' "$cmd" | tr '\n' ' ')
+
+sep='(^|&&|\|\||;|\|)[[:space:]]*'
+end='([[:space:]]|$)'
+is_post=
+if printf '%s\n' "$flat" | grep -qE "${sep}gh[[:space:]]+(pr[[:space:]]+(create|comment|review|edit)|issue[[:space:]]+(create|comment|edit))${end}"; then
+  is_post=1
+elif printf '%s\n' "$flat" | grep -qE "${sep}gh-pr-review-post${end}"; then
+  is_post=1
+else
+  api=$(printf '%s\n' "$flat" | grep -oE "${sep}gh[[:space:]]+api[[:space:]][^;&|]*" | head -n 1)
+  if [ -n "$api" ]; then
+    if printf '%s\n' "$api" | grep -qE '(-f|-F|--field|--raw-field)[[:space:]=]+["'"'"']?body='; then
+      is_post=1
+    elif printf '%s\n' "$api" | grep -qiE '(-X|--method)[[:space:]=]*(POST|PATCH|PUT)' &&
+      printf '%s\n' "$api" | grep -qE '(comments|reviews|pulls|issues)'; then
+      is_post=1
+    fi
+  fi
+fi
+[ -n "$is_post" ] || exit 0
+
+sid=$(printf '%s' "$input" | $jq -r '.session_id // empty' 2>/dev/null)
+[ -n "$sid" ] || exit 0
+transcript=$(printf '%s' "$input" | $jq -r '.transcript_path // empty' 2>/dev/null)
+if [ -n "$transcript" ] && [ -r "$transcript" ] && grep -qF '# github-voice' "$transcript"; then
+  exit 0
+fi
+
+agent=$(printf '%s' "$input" | $jq -r '.agent_id // "main"' 2>/dev/null)
+dir=${TMPDIR:-/tmp}/github-voice-gate
+state=$dir/$(printf '%s-%s' "$sid" "$agent" | tr -c 'A-Za-z0-9._-' '_')
+[ -e "$state" ] && exit 0
+mkdir -p "$dir" 2>/dev/null && : >"$state" 2>/dev/null || exit 0
+
+exec $jq -nc '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:"github-voice-gate: this posts text to GitHub as rjk. Load the github-voice skill first (Skill tool, skill github-voice; without the Skill tool, Read ~/.claude/skills/github-voice/SKILL.md and phrasings.md), rewrite the body or comments in that voice, then run the post again. This gate fires once per session and agent."}}'

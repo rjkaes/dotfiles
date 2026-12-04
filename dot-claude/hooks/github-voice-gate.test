@@ -1,0 +1,91 @@
+#!/opt/homebrew/bin/dash
+
+# Tests for github-voice-gate. Throwaway state lives under the repo's tmp/
+# because a hook denies /tmp.
+
+here=/Users/rjk/SynologyDrive/Drive/dotfiles/dot-claude
+hook=$here/hooks/github-voice-gate
+root=$(mktemp -d "$here/tmp/github-voice-gate.XXXXXX") || exit 1
+trap 'rm -rf "$root"' EXIT
+fail=0
+
+check() { # name, expected (deny|none), actual output
+  if [ "$2" = deny ]; then
+    printf '%s' "$3" | /opt/homebrew/bin/jq -e '.hookSpecificOutput.permissionDecision=="deny"' >/dev/null 2>&1 && r=PASS || r=FAIL
+  else
+    [ -z "$3" ] && r=PASS || r=FAIL
+  fi
+  [ "$r" = PASS ] || fail=1
+  echo "$r $1"
+}
+
+# run <session> <agent or -> <transcript or -> <command>
+run() {
+  /opt/homebrew/bin/jq -nc --arg s "$1" --arg a "$2" --arg t "$3" --arg c "$4" '
+    {tool_name:"Bash",tool_input:{command:$c}}
+    + (if $s == "-" then {} else {session_id:$s} end)
+    + (if $a == "-" then {} else {agent_id:$a} end)
+    + (if $t == "-" then {} else {transcript_path:$t} end)' | TMPDIR=$root/state "$hook"
+}
+
+# sid <name>: a fresh session id, so each case starts un-gated. The counter
+# lives in a file because callers run this inside $(...), a subshell.
+sid() {
+  n=$(cat "$root/counter" 2>/dev/null || echo 0)
+  n=$((n + 1))
+  echo "$n" >"$root/counter"
+  echo "$1-$n"
+}
+
+mkdir -p "$root/state"
+
+# Reads and mentions never gate.
+for c in 'git status' 'gh pr view 5' 'gh pr list' 'gh pr diff 5' \
+  'gh api repos/o/r/pulls/1' 'gh api repos/o/r/pulls/1/comments' \
+  'gh api graphql -f query={viewer{login}}' \
+  "rg 'gh pr comment' skills" 'git commit -m "gh pr create"' \
+  'echo "gh issue comment 4"'; do
+  check "read: $c" none "$(run "$(sid read)" - - "$c")"
+done
+
+# Every post form denies on first use.
+for c in 'gh pr create --title t --body b' 'gh pr comment 5 --body hi' \
+  'gh pr review 5 --approve' 'gh pr edit 5 --body b' \
+  'gh issue create --title t' 'gh issue comment 4 --body b' \
+  'gh issue edit 4 --body b' 'gh-pr-review-post 12 < tmp/f.json' \
+  'gh api repos/o/r/issues/4/comments -f body=hi' \
+  'gh api repos/o/r/issues/4/comments --raw-field "body=hi"' \
+  'gh api -X POST repos/o/r/pulls/5/comments' \
+  'gh api --method=PATCH repos/o/r/issues/comments/9' \
+  'cd x && gh pr create --body "text"' \
+  'gh pr create --body-file b.md; echo done'; do
+  check "post: $c" deny "$(run "$(sid post)" - - "$c")"
+done
+
+# Output is a PreToolUse deny with the skill name.
+out=$(run "$(sid json)" - - 'gh pr create')
+printf '%s' "$out" | /opt/homebrew/bin/jq -e '.hookSpecificOutput.hookEventName=="PreToolUse" and (.hookSpecificOutput.permissionDecisionReason|contains("github-voice"))' >/dev/null 2>&1 && r=PASS || r=FAIL
+[ "$r" = PASS ] || fail=1
+echo "$r json-shape"
+
+# Ask once per session and agent.
+s=$(sid once)
+check once-first deny "$(run "$s" - - 'gh pr comment 5 --body hi')"
+check once-retry none "$(run "$s" - - 'gh pr comment 5 --body hi')"
+check once-other-post none "$(run "$s" - - 'gh pr create')"
+check once-other-session deny "$(run "$(sid once)" - - 'gh pr comment 5 --body hi')"
+check once-subagent deny "$(run "$s" agent-1 - 'gh pr comment 5 --body hi')"
+check once-subagent-retry none "$(run "$s" agent-1 - 'gh pr comment 5 --body hi')"
+
+# A transcript holding the skill heading passes without a state file.
+printf '%s\n' '# github-voice' >"$root/loaded.jsonl"
+printf '%s\n' 'nothing relevant' >"$root/other.jsonl"
+check transcript-loaded none "$(run "$(sid tl)" - "$root/loaded.jsonl" 'gh pr create')"
+check transcript-other deny "$(run "$(sid tl)" - "$root/other.jsonl" 'gh pr create')"
+check transcript-missing deny "$(run "$(sid tl)" - "$root/nope.jsonl" 'gh pr create')"
+
+# Fails open without a session id or a command.
+check no-session none "$(run - - - 'gh pr create')"
+check no-command none "$(printf '%s' '{"tool_name":"Bash","session_id":"x"}' | TMPDIR=$root/state "$hook")"
+
+exit $fail
