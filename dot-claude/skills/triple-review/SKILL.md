@@ -58,7 +58,8 @@ Report each reviewer's finding count as it lands. Do not predict pending results
 - Never re-read a script's output from its saved file when the result showed it whole. When the middle was cut, Read only the cut lines of that file.
 - Exit 1 names a findings file that is not a JSON array: SendMessage its sub-agent to rewrite it, then rerun. `missing` means that reviewer failed; report it.
 - Verify every finding, `dropped` ones included. Mark it Confirmed, Refuted or Could not confirm from the printed code.
-  Open more of a file, with `Read` and `offset`/`limit`, only when a claim depends on code outside the window. `--context <lines>` widens every window.
+  Open more of a file only when a claim depends on code outside the window, with `~/.claude/skills/triple-review/triple-review-show.sh <file>:<from>-<to>`, several ranges in one call. `--context <lines>` widens every window.
+  Open no repo code with `Read`, a REPL `file()`, `sed` or `cat`: a Read adds every `.claude/rules` file matching the path to this context (131 KB in one /cr run), and this step writes no code.
   Start a read at the enclosing method or type, never at line 1. Set no line cap: a race or lifecycle claim needs its whole method.
   Search with `rg -l` or `rg -c` first, then print matches only from files a finding cites, or with a symbol name as the pattern. One `rg` over a test folder printed 15 KB of fixtures no finding cited.
 - A group with no line, or no location: search the code for the claim and name where you looked.

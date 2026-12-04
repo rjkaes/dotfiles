@@ -110,7 +110,7 @@ Each check's `quote` is found in its file first: `[moved from N]` (the window sh
 Paths print once under `files:`, and rows cite them as `F1`. A window skips lines an earlier request's window printed.
 A `done` check whose quote is at its cited line prints only the quoted lines: the check already read the code there. Every other check prints the full window.
 Never re-read a script's output from its saved file when the result showed it whole. When the middle was cut, Read only the cut lines of that file.
-It also lists requests with no check: check those from the code yourself. Open more code, with `Read` and `offset`/`limit`, only when a claim depends on code outside the window, and search as `/triple-review` step 3 says.
+It also lists requests with no check: check those from the code yourself. Open more code only when a claim depends on code outside the window, with `/triple-review` step 3's show script, and search as that step says.
 Check each claim and decide:
 
 - `Resolved`: the code does what was asked, and the reviewer's failure case can no longer happen. Name the test that pins it, or say none does.
