@@ -1,4 +1,5 @@
 ---
+name: rereview
 description: Re-review a PR after fixes. Checks each requested change was made correctly, then runs /triple-review for new issues
 argument-hint: <pr-number> [focus note]
 ---
@@ -15,7 +16,7 @@ Change no code. Post nothing to GitHub.
 
 ## 2. Build the request ledger
 
-Run `~/.claude/commands/rereview-skeleton.sh <n>` from the repo root.
+Run `~/.claude/skills/rereview/rereview-skeleton.sh <n>` from the repo root.
 It saves the review threads, reviews and PR conversation to `tmp/rereview-<n>-raw.json` and `tmp/rereview-<n>-conversation.json`.
 It writes `tmp/rereview-<n>-skeleton.json` from them and prints its counts. Read only the skeleton.
 The skeleton drops threads with no reviewer comment and reviews with an empty body.
@@ -35,7 +36,7 @@ Example line: `{"src":"S3","kind":"change","ask":"...","reply":"..."}`
 Requests come from every reviewer except the PR author, bots included.
 Skip approvals with an empty body, and comments with no request (thanks, +1).
 
-Run `~/.claude/commands/rereview-ledger.sh <n>`. It copies `by`, `url`, `file`, `line`, `reviewed_at` and `thread_resolved` from the skeleton and numbers the requests R1, R2, ... in skeleton order.
+Run `~/.claude/skills/rereview/rereview-ledger.sh <n>`. It copies `by`, `url`, `file`, `line`, `reviewed_at` and `thread_resolved` from the skeleton and numbers the requests R1, R2, ... in skeleton order.
 It writes `tmp/rereview-<n>-requests.json` and prints the request count and the sources with no request. Check that list for a missed request.
 An error names the bad asks line: fix that line and rerun.
 Never Read or Write `requests.json` whole; it can run to hundreds of lines. Query it with `jq -c`, such as `jq -c '.[] | [.id, .by, .file, .line, .ask]'`.
@@ -44,7 +45,7 @@ Never Read or Write `requests.json` whole; it can run to hundreds of lines. Quer
 
 The working tree is already a checkout of the PR. Run no `gh pr checkout`.
 
-Run `~/.claude/commands/rereview-fixes.sh <n>`. It prints only a summary: `from:`, the fix commit and file counts, and two paths.
+Run `~/.claude/skills/rereview/rereview-fixes.sh <n>`. It prints only a summary: `from:`, the fix commit and file counts, and two paths.
 
 - It fetches each `reviewed_at` commit, since a force-push may have dropped it, and runs `git range-diff` against it.
   New (`>`) and changed (`!`) commits are the fix range. `<` lines, such as a stacked PR's old base commits, are not fixes.
