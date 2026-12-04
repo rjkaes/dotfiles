@@ -35,20 +35,6 @@
 
 Writing or reviewing a spec or plan: load the `spec-format` skill (review-section order, 100-line budget, implementation appendix).
 
-## Agent routing policy
+## Agent dispatch
 
-| Work | Agent |
-|-|-|
-| Plan-driven feature | `feature-engineer` |
-| .NET feature | `dotnet-contribution:dotnet-architect` |
-| Zero-behavior-change refactor | `refactor-engineer` |
-| Legacy modernization | `code-refactoring:code-refactoring-legacy-modernizer` |
-| Schemas, migrations, queries, SQL-heavy | `database-architect` |
-| ADRs, API docs, runbooks, READMEs, inline docs | `technical-writer` |
-| Debugging | `debugging-toolkit:debugging-toolkit-debugger` |
-| Test suites | `backend-development:backend-development-test-automator` |
-| Security review | `backend-development:backend-development-security-auditor` |
-| Audit vs spec | `spec-reviewer` |
-| Adversarial second opinion from Gemini | `gemini-consultant` |
-
-Dispatch contract (Goal, Context, Escalate, Validation, Non-goals), model policy and agent sizing: `hooks/inject-delegate-directive.sh`, injected at session start; `hooks/agent-input-guard` enforces it.
+Dispatch contract (Goal, Context, Escalate, Validation, Non-goals), model policy and agent sizing: `hooks/inject-delegate-directive.sh`, injected at session start; `hooks/agent-input-guard` enforces the model policy.

@@ -1,12 +1,12 @@
 #!/opt/homebrew/bin/dash
 # PreToolUse guard for Agent tool calls.
 #
-# Enforces these CLAUDE.md agent routing rules, checked in this order:
+# Enforces these agent dispatch rules, checked in this order:
 #   1. subagent_type must be a non-empty string.
 #   2. model must be set. Unset inherits the parent session's model (Opus),
 #      which bypasses the ESCALATION: rule. Exception: an agent whose
 #      frontmatter sets model: sonnet|haiku|opus (project or user agents dir)
-#      runs on that pin, which then gets rules 3-5 as if passed explicitly.
+#      runs on that pin, which then gets rules 3-4 as if passed explicitly.
 #      An explicit model overrides the pin. superlite:<name> reads the pin
 #      from the installed superlite plugin's agents dir.
 #   3. model must be 'sonnet', 'haiku', or 'opus'. Anything else (notably
@@ -14,12 +14,6 @@
 #   4. opus needs an 'ESCALATION:' justification line in the prompt, except
 #      superlite:final-reviewer and superlite:fixer-opus: superlite pins them
 #      to opus by design and pastes its prime verbatim, so no line can be added.
-#   5. Implementation agents (feature-engineer, refactor-engineer,
-#      database-architect) need 'Goal:', 'Context:', 'Escalate:',
-#      'Validation:' and 'Non-goals:' lines in the prompt, each with text after
-#      the colon. Goal: carries the end state and why, so the agent can decide
-#      cases the steps do not cover. Context: stops repeats of rejected paths;
-#      Escalate: names when to stop and report instead of deciding.
 #
 # Subagents may delegate, under exactly these same rules. A strict
 # equal-or-lesser-strength check against the caller's own model is not
@@ -62,7 +56,7 @@ printf '%s' "$input" | /opt/homebrew/bin/jq -c --arg pin "$pin" '
   .tool_input |
   (if (.model // "") == "" then .model = $pin else . end) |
   if (.subagent_type // "") == "" then
-    {hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:"CLAUDE.md routing: set subagent_type (specialized agent or \"general-purpose\")."}}
+    {hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:"set subagent_type (specialized agent or \"general-purpose\")."}}
   # Unset model inherits the parent session Opus, bypassing the ESCALATION: rule.
   elif (.model // "") == "" then
     {hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:"set model: sonnet default, haiku for mechanical work, opus only with an ESCALATION: line. Agents whose frontmatter sets model: need none."}}
@@ -70,16 +64,6 @@ printf '%s' "$input" | /opt/homebrew/bin/jq -c --arg pin "$pin" '
     {hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:("model must be sonnet, haiku, or opus (opus needs an ESCALATION: line); not " + (.model | @json) + ".")}}
   elif .model == "opus" and (.subagent_type | IN("superlite:final-reviewer", "superlite:fixer-opus") | not) and ((.prompt // "") | test("(^|\n)[ \t]*ESCALATION:[ \t]*\\S") | not) then
     {hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:"model=opus needs a prompt line \"ESCALATION: <why sonnet is insufficient or failed>\". Else use model=sonnet."}}
-  elif (.subagent_type | IN("feature-engineer", "refactor-engineer", "database-architect")) then
-    [ (if ((.prompt // "") | test("(^|\n)[ \t]*Goal:[ \t]*\\S")) then empty else "Goal: (end state + why)" end),
-      (if ((.prompt // "") | test("(^|\n)[ \t]*Context:[ \t]*\\S")) then empty else "Context: (prior decisions, what was tried, constraints)" end),
-      (if ((.prompt // "") | test("(^|\n)[ \t]*Escalate:[ \t]*\\S")) then empty else "Escalate: (when to stop and report)" end),
-      (if ((.prompt // "") | test("(^|\n)[ \t]*Validation:[ \t]*\\S")) then empty else "Validation: (exact command + expected result)" end),
-      (if ((.prompt // "") | test("(^|\n)[ \t]*Non-goals:[ \t]*\\S")) then empty else "Non-goals:" end) ] as $missing |
-    if ($missing | length) == 0 then empty
-    else
-      {hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:("brief contract: " + .subagent_type + " prompt lacks (own line, text after colon): " + ($missing | join("; ")))}}
-    end
   else empty
   end
 '

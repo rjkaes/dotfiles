@@ -43,7 +43,10 @@ Use the base branch retrieved earlier in this step.
 
 ## Step 2: Identify applicable Tier 2 agents
 
-Grep `tmp/pr-diff.txt` to determine which specialized agents apply (do not load the full diff into context):
+Grep `tmp/pr-diff.txt` to determine which specialized agents apply (do not load the full diff into context).
+`silent-failure-hunter`, `pr-test-analyzer`, `comment-analyzer` and `type-design-analyzer`
+are roles with no agent file: dispatch each as `general-purpose` with its bullet below as the
+role, and use the role name as `SOURCE`.
 
 - **`silent-failure-hunter`**: Always run. Catches swallowed errors, empty catch
   blocks, inappropriate fallbacks, missing error propagation.
@@ -114,7 +117,7 @@ Filter at 80+.
 ### Tier 2: Specialized Dimensions
 
 For each applicable agent (from Step 2), call the Task tool with
-`subagent_type: "<qualified-name>"` (e.g. `silent-failure-hunter`),
+`subagent_type: "<qualified-name>"` (`general-purpose` for the four roles in Step 2),
 `model: "sonnet"`, and a prompt containing:
 
 - Path to `tmp/pr-diff.txt` (agents read this file directly; orchestrator does not pass diff inline).

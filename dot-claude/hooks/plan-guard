@@ -40,7 +40,7 @@ fi
 printf 'plan-guard: %s lacks section(s):%s. Rewrite with Write, verbatim:\n\n%s\n' \
     "$path" "$missing" '## Implementation via sub-agents
 
-Sub-agents implement this plan per the "Agent routing policy" (`feature-engineer`, `refactor-engineer`, etc.). The orchestrator edits inline within the session directive'\''s trivial-edit limits.
+Sub-agents implement this plan. The orchestrator edits inline within the session directive'\''s trivial-edit limits.
 
 ## Status
 

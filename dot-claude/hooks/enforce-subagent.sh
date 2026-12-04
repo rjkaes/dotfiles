@@ -102,7 +102,7 @@ count=$((count + 1))
 echo "$count" >"$count_file"
 
 # Advise once per prompt-or-dispatch window, at the second deliverable write
-# or the first oversize one. Model and routing rules live in the
+# or the first oversize one. Model rules live in the
 # session-start directive; repeating them here only piled up copies in history.
 if [[ -f "$notified_file" ]] || { (( count < 2 )) && [[ -z "$oversize" ]]; }; then
   exit 0
@@ -123,7 +123,7 @@ jq -n \
   '{
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
-      additionalContext: ("Delegate: " + $reason + " since the last prompt or dispatch. Hand the rest to a subagent per CLAUDE.md routing, naming files touched, or SendMessage its producer.")
+      additionalContext: ("Delegate: " + $reason + " since the last prompt or dispatch. Hand the rest to a subagent, naming files touched, or SendMessage its producer.")
     }
   }'
 

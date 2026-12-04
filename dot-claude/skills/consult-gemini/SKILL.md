@@ -29,7 +29,7 @@ The Claude+Gemini pair already covers ~91% of a 5-model debate ceiling (10/15 vs
 ## When NOT to use
 
 - Small, targeted questions Claude can answer alone without loading many files.
-- Tasks that require iterative editing; route those to `feature-engineer` or `refactor-engineer` instead.
+- Tasks that require iterative editing; `gemini-consultant` is read-only.
 - Any question where the answer does not require broad context or a second opinion.
 - **Deep logic bugs** — Claude outperforms Gemini alone in this category; don't burn the call to confirm what Claude already nailed.
 - **Data-structure lifecycle / ownership bugs** — Claude 3/4, Gemini 1/4 in benchmark; not Gemini's strength.
