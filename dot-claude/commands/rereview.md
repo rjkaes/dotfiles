@@ -24,30 +24,35 @@ Fetch a cut body from its `url` only when the cut hides the request.
 
 The author's replies in `threads[].comments` and any "review response checklist" in `conversation` name the fix commits.
 
-Write `tmp/rereview-<n>-requests.json`: one JSON array, one object per request, with keys:
+Write `tmp/rereview-<n>-asks.jsonl`: one compact JSON object per line, one line per request, nothing else.
+Example line: `{"src":"S3","kind":"change","ask":"...","reply":"..."}`
 
-- `id`: R1, R2, ... in skeleton order: threads, reviews, conversation.
-- `by`, `url`, `file`, `line`, `reviewed_at`, `thread_resolved`: copied from the skeleton entry. Null where the skeleton has none.
-  A comment with two asks becomes two requests sharing its `url`.
+- `src`: the skeleton entry's id. A comment with two asks gets two lines with the same `src`.
 - `kind`: `change` (a defect or requested edit) or `question`.
 - `ask`: the request in one sentence, with its failure case if the reviewer gave one.
-- `author_reply`: what the author says was done, with the commits they name. Null if no reply.
+- `reply`: what the author says was done, with the commits they name. Null if no reply.
 
 Requests come from every reviewer except the PR author, bots included.
 Skip approvals with an empty body, and comments with no request (thanks, +1).
-Run `jq empty` on the file and rewrite it until it passes.
+
+Run `~/.claude/commands/rereview-ledger.sh <n>`. It copies `by`, `url`, `file`, `line`, `reviewed_at` and `thread_resolved` from the skeleton and numbers the requests R1, R2, ... in skeleton order.
+It writes `tmp/rereview-<n>-requests.json` and prints the request count and the sources with no request. Check that list for a missed request.
+An error names the bad asks line: fix that line and rerun.
+Never Read or Write `requests.json` whole; it can run to hundreds of lines. Query it with `jq -c`, such as `jq -c '.[] | [.id, .by, .file, .line, .ask]'`.
 
 ## 3. Map the fix range
 
 The working tree is already a checkout of the PR. Run no `gh pr checkout`.
 
-- Fetch each `reviewed_at` oid: `git fetch origin <full-oid>`. A force-push may have removed it from the branch.
-- Reviewed commit present: `git range-diff <base-at-review>..<reviewed_at> origin/<base>..HEAD` shows what changed since the review. `<base-at-review>` is `git merge-base origin/<base> <reviewed_at>`.
-  In it, `>` and `!` lines are the fix range. A stacked PR's old base commits show as `<` with no match; they are not fixes.
-- Reviewed commit gone: use the commits the author's replies name, matched to current commits by subject.
-- `<from>`: the parent of the oldest fix-range commit, `git rev-parse <oldest>^`.
-  An amended (`!`) commit moves `<from>` back to before it, so the diff never misses a fix.
-- Write `from: <full oid>` as the first line of `tmp/rereview-<n>-fixes.md`, then the fix range (commits and files).
+Run `~/.claude/commands/rereview-fixes.sh <n>`. It prints only a summary: `from:`, the fix commit and file counts, and two paths.
+
+- It fetches each `reviewed_at` commit, since a force-push may have dropped it, and runs `git range-diff` against it.
+  New (`>`) and changed (`!`) commits are the fix range. `<` lines, such as a stacked PR's old base commits, are not fixes.
+- `<from>` is the parent of the oldest fix commit, so an amended commit moves it back and the diff misses no fix.
+- `tmp/rereview-<n>-fixes.md` holds `from:`, the fix commits and their files. `tmp/rereview-<n>-rangediff.txt` holds the raw range-diff; read it only when a fix's scope is unclear.
+- A warning that a reviewed commit is gone names its requests. Their fixes may predate `<from>`.
+- Exit 3, every reviewed commit gone: match the commits the author's replies name to current commits by subject, and rerun with `--from <parent of the oldest>`.
+- `from: none`: the fix range is empty.
 
 ## 4. Run /triple-review on the fix range
 

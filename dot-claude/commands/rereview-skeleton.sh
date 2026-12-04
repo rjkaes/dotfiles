@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds tmp/rereview-<n>-skeleton.json for /rereview step 2: every review
-# thread, review and PR comment from reviewers, trimmed so the model reads
+# thread, review and PR comment, each with a source id S<k>, trimmed so the model reads
 # the requests without bot boilerplate. Run from the PR's repo root.
 # GraphQL and jq programs below use $ variables of their own, not shell ones.
 # shellcheck disable=SC2016
@@ -56,7 +56,13 @@ def trim_body:
     | {by: .author.login, url, state, reviewed_at: .commit.oid, body: (.body | trim_body)}],
   conversation: [($conv | add // [])[]
     | {by: .user.login, url: .html_url, at: .created_at, body: (.body | trim_body)}]
-}' "$raw" >"$skeleton"
+}
+# S ids, in skeleton order, let the model name a source without copying it.
+| (.threads | length) as $t | (.reviews | length) as $r
+| .threads |= [to_entries[] | {src: "S\(.key + 1)"} + .value]
+| .reviews |= [to_entries[] | {src: "S\(.key + 1 + $t)"} + .value]
+| .conversation |= [to_entries[] | {src: "S\(.key + 1 + $t + $r)"} + .value]
+' "$raw" >"$skeleton"
 
 jq -r --arg path "$skeleton" \
   '"\($path): \(.threads | length) threads, \(.reviews | length) reviews, \(.conversation | length) comments"' "$skeleton"
