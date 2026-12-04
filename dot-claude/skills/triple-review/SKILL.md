@@ -49,7 +49,8 @@ Report each reviewer's finding count as it lands. Do not predict pending results
 ## 3. Verify and merge
 
 - Run `~/.claude/skills/triple-review/triple-review-merge.sh $ARGUMENTS`. Read no findings file yourself.
-  It prints per-reviewer counts and the total, then every finding grouped by `file:line`, each group under the cited line's code, 5 lines either side.
+  It prints per-reviewer counts and the total, then every finding grouped by file, under the code 5 lines either side of its cited line, marked `>`.
+  Cited lines whose windows overlap share one window (`== file:12,15 ==`), and each finding shows its line (`@12`).
   Every finding has an id: `g`, `c` or `p` for the reviewer, then its index (`g3`).
 - Exit 1 names a findings file that is not a JSON array: SendMessage its sub-agent to rewrite it, then rerun. `missing` means that reviewer failed; report it.
 - Verify every finding, `dropped` ones included. Mark it Confirmed, Refuted or Could not confirm from the printed code.
