@@ -62,7 +62,7 @@ Empty fix range: skip this step and report the request table alone.
 Invoke the Skill tool with skill `triple-review`, args `<n>`. Follow it, with these changes:
 
 - Skip its step 1 HEAD check: the working tree is already the PR.
-  Still fetch the PR title and body, and paste them into each sub-agent prompt as its step 2 says.
+  Still run its step 1 script: the reviewers read its PR file, and `code-review` needs `base:`. Ignore its `head:` line.
 - Scope is `<from>..HEAD`, `<from>` from `tmp/rereview-<n>-fixes.md`. Earlier rounds reviewed the code before `<from>`.
   The script leg's command ends `<n> <from>` instead of `<n>` (range mode); its `--findings-out` path keeps `<n>`. `code-review` gets `low`, scope `git diff <from> HEAD`. `ponytail:ponytail-review` gets `commits <from>..HEAD of PR #<n>`.
 - Each skill-leg prompt also says: "Review the changes in `<from>..HEAD`. Read other code only to judge those changes. Report a defect outside them only when the changes cause it."
