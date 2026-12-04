@@ -63,7 +63,7 @@ fi
 files=()
 case $mode in
   pr | range)
-    meta=$(gh pr view "$n" --repo "$repo" --json title,body,headRefOid)
+    meta=$(gh pr view "$n" --repo "$repo" --json title,body,headRefOid,baseRefName)
     title=$(jq -r .title <<<"$meta")
     intent=$(jq -r '.body // ""' <<<"$meta")
     pr_head=$(jq -r .headRefOid <<<"$meta")
@@ -77,9 +77,16 @@ esac
 case $mode in
   pr)
     slug=pr-$n
-    gh pr diff "$n" --repo "$repo" >"tmp/$slug.diff"
     if ((checked_out)); then
-      mapfile -t files < <(gh pr diff "$n" --repo "$repo" --name-only)
+      # A local diff: GitHub's diff API refuses a PR over 300 files. Three
+      # dots diff from the merge base, as the PR does.
+      base_ref=$(jq -r .baseRefName <<<"$meta")
+      git fetch -q origin "$base_ref"
+      git diff "origin/$base_ref...HEAD" >"tmp/$slug.diff"
+      mapfile -t files < <(git diff "origin/$base_ref...HEAD" --name-only --diff-filter=d)
+    else
+      gh pr diff "$n" --repo "$repo" >"tmp/$slug.diff" ||
+        die "gh pr diff failed; over 300 files it always does: check out PR #$n's head and rerun"
     fi
     ;;
   range)

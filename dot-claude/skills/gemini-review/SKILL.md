@@ -37,7 +37,8 @@ From the repo. Reviews take 5 to 7 minutes and a foreground Bash call stops at 1
 ~/.claude/skills/gemini-review/gemini-review.sh [--nits] [--focus TEXT] [--settled FILE] [--findings-out PATH] [<pr-url|n> [<from>] | branch]
 ```
 
-- PR mode, `<pr-url|n>`: `gh pr diff` is the diff. The changed files are inlined only when HEAD equals the PR's `headRefOid`; otherwise they would be stale.
+- No argument: run the script with no target. Do not look up the branch's PR and pass its number: the user asked for the working tree, uncommitted changes included.
+- PR mode, `<pr-url|n>`: with the PR head checked out (HEAD equals `headRefOid`), the diff is `git diff origin/<base>...HEAD` and the changed files are inlined. Otherwise `gh pr diff` is the diff and no file is inlined, since the working tree would be stale. GitHub's diff API refuses a PR over 300 files, so such a PR needs its head checked out.
 - Range mode, `<n> <from>`: `git diff <from> HEAD`, the PR's commits after `<from>`, such as a re-review of fix commits. Exits 1 unless the PR head is checked out.
 - Branch mode, no target or `branch`: the current branch against `origin/HEAD`, uncommitted changes included. Untracked files are absent; `git add -N <path>` adds one.
 - The PR body (branch mode: the commit messages) goes into the prompt verbatim, so Gemini reviews intent against implementation.
