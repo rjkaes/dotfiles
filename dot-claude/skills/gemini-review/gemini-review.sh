@@ -4,6 +4,8 @@
 # mechanical, so a cheap model can run it without inventing anything; judging
 # the findings stays with the caller (SKILL.md step 6).
 set -euo pipefail
+# shellcheck source=SCRIPTDIR/gh-quiet.sh
+source "${BASH_SOURCE[0]%/*}/gh-quiet.sh"
 
 usage() {
   cat >&2 <<'EOF'

@@ -3,6 +3,8 @@
 # prompts point at the file and the orchestrator never pastes the body, and
 # reports whether HEAD is the PR head. Run from the repo root.
 set -euo pipefail
+# shellcheck source=SCRIPTDIR/../gemini-review/gh-quiet.sh
+source "${BASH_SOURCE[0]%/*}/../gemini-review/gh-quiet.sh"
 
 [[ $# -eq 1 && $1 =~ ^[1-9][0-9]*$ ]] || { echo "usage: ${0##*/} <pr-number>" >&2; exit 2; }
 n=$1

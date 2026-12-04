@@ -5,6 +5,8 @@
 # GraphQL and jq programs below use $ variables of their own, not shell ones.
 # shellcheck disable=SC2016
 set -euo pipefail
+# shellcheck source=SCRIPTDIR/../gemini-review/gh-quiet.sh
+source "${BASH_SOURCE[0]%/*}/../gemini-review/gh-quiet.sh"
 
 usage() { echo "usage: ${0##*/} <pr-number>" >&2; exit 2; }
 [[ $# -eq 1 && $1 =~ ^[1-9][0-9]*$ ]] || usage
