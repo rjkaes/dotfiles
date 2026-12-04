@@ -41,10 +41,10 @@ From the repo. Reviews take 5 to 7 minutes and a foreground Bash call stops at 1
 - Range mode, `<n> <from>`: `git diff <from> HEAD`, the PR's commits after `<from>`, such as a re-review of fix commits. Exits 1 unless the PR head is checked out.
 - Branch mode, no target or `branch`: the current branch against `origin/HEAD`, uncommitted changes included. Untracked files are absent; `git add -N <path>` adds one.
 - The PR body (branch mode: the commit messages) goes into the prompt verbatim, so Gemini reviews intent against implementation.
-- Inlining skips lock files, generated EF code, docs and binaries. Files stop at 300 KB, then go in as paths. A diff over 200 KB goes in as a path.
-- `--nits` asks for style nits as Low. `--focus` adds a reviewer focus line. `--findings-out` writes `[{file, line, severity, claim, fix, dropped: null}]`.
+- Inlining skips lock files, generated EF code, docs and binaries. Files go inline until they total 300 KB; a file too big for what is left goes in as a path, and smaller later files still go inline. A diff over 200 KB goes in as a path.
+- `--nits` asks for style nits as Low. `--focus` adds a reviewer focus line. `--findings-out` writes `[{file, line, quote, severity, claim, fix, dropped: null}]`, `quote` being Gemini's `evidence`.
 
-Exit 2 is a usage error. Exit 1 prints its reason on stderr: an empty diff, a range without the PR head, an `ask-gemini` failure, or no valid JSON after one `--resume` retry. Stdout ends with `capture:`, `json:`, `findings:`, `session:`, an optional `findings-out:` and `verdict:` lines. A follow-up round on the same review: `ask-gemini --resume <session>`.
+Exit 2 is a usage error. Exit 1 prints its reason on stderr: an empty diff, a range without the PR head, an `ask-gemini` failure, or no valid JSON after one `--resume` retry. Stdout ends with `coverage:` (how the diff went in, files inlined and path only, noise skipped), then `capture:`, `json:`, `findings:`, `session:`, an optional `findings-out:` and `verdict:` lines. A follow-up round on the same review: `ask-gemini --resume <session>`.
 
 A caller with other work to do runs it with Bash `run_in_background: true` and reads its stdout, about 6 lines, when it ends. A background run has no 10-minute foreground limit.
 

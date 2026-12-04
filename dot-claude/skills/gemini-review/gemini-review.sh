@@ -12,7 +12,7 @@ usage: gemini-review.sh [--nits] [--focus TEXT] [--findings-out PATH] [<pr-numbe
   <pr> <from-commit>: only the PR's commits after <from>; needs the PR head checked out
   --nits: report style nits as Low instead of skipping them
   --focus TEXT: add TEXT to the prompt as the reviewer's focus
-  --findings-out PATH: also write [{file,line,severity,claim,fix,dropped:null}] to PATH
+  --findings-out PATH: also write [{file,line,quote,severity,claim,fix,dropped:null}] to PATH
 EOF
   exit 2
 }
@@ -113,17 +113,17 @@ noise() {
   return 1
 }
 # Budgets from SKILL.md: Gemini pages files it must read itself, so inline
-# up to 300 KB of files and 200 KB of diff; past that, name the paths.
-inlined=() not_inlined=() budget=300000
+# up to 300 KB of files and 200 KB of diff; past that, name the paths. A file
+# too big for what is left goes in as a path; smaller later files still fit.
+inlined=() not_inlined=() noise_count=0 budget=300000
 for f in "${files[@]}"; do
-  noise "$f" && continue
+  noise "$f" && { noise_count=$((noise_count + 1)); continue; }
   size=$(wc -c <"$f")
   if ((size <= budget)); then
     inlined+=("$f")
     budget=$((budget - size))
   else
     not_inlined+=("$f")
-    budget=0
   fi
 done
 diff_bytes=$(wc -c <"$diff_file")
@@ -156,7 +156,7 @@ EOF
     {"category": "security|correctness|concurrency|performance|migration|structure",
      "file": "<path>",
      "line": <integer, or null when no single line applies>,
-     "evidence": "<verbatim code, newlines escaped as \n>",
+     "evidence": "<verbatim code from the file, including the cited line, newlines escaped as \n>",
      "scenario": "<attack path or failure scenario: concrete steps to the wrong outcome>",
      "claim": "<one sentence: the defect, marked root cause or contributing factor>",
      "severity": "Critical|High|Medium|Low",
@@ -223,8 +223,15 @@ if ! extract "$capture"; then
 fi
 
 if [[ -n $findings_out ]]; then
-  jq '[.findings[] | {file, line, severity, claim, fix, dropped: null}]' "$json" >"$findings_out"
+  jq '[.findings[] | {file, line, quote: .evidence, severity, claim, fix, dropped: null}]' "$json" >"$findings_out"
 fi
+# Files Gemini got only as paths may be unread: the caller reports them.
+diff_how=inline
+((diff_bytes <= 200000)) || diff_how='path only, Gemini must read it'
+printf 'coverage: diff %s (%s bytes); files inlined %d, path only %d%s, skipped as noise %d\n' \
+  "$diff_how" "$((diff_bytes))" "${#inlined[@]}" "${#not_inlined[@]}" \
+  "$( ((${#not_inlined[@]})) && printf ' (%s)' "${not_inlined[*]}")" "$noise_count"
+[[ $mode != pr ]] || ((checked_out)) || echo 'coverage: no files inlined: HEAD is not the PR head'
 printf 'capture: %s\njson: %s\nfindings: %s\nsession: %s\n' "$capture" "$json" "$(jq '.findings | length' "$json")" "${session:-none}"
 [[ -z $findings_out ]] || printf 'findings-out: %s\n' "$findings_out"
 jq -r '"verdict: \(.verdict // "none")"' "$json"
