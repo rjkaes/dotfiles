@@ -86,6 +86,8 @@ Invoke the Skill tool with skill `triple-review`, args `<n>`. Follow it, with th
 
 Open no code until all three reviewers have returned. Their results do not settle a request.
 Run `~/.claude/skills/rereview/rereview-check.sh <n>`. For every ledger entry it prints the ask, the author's reply, its `requests-check.json` entry, every finding whose `claim` names its `id`, and the code around the checked line (else the review-time line).
+Paths print once under `files:`, and rows cite them as `F1`. A window skips lines an earlier request's window printed.
+Never re-read a script's output from its saved file when the result showed it whole. When the middle was cut, Read only the cut lines of that file.
 It also lists requests with no check: check those from the code yourself. Open more code, with `Read` and `offset`/`limit`, only when a claim depends on code outside the window.
 Check each claim and decide:
 

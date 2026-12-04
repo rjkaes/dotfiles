@@ -44,18 +44,25 @@ jq -rn --slurpfile req "$requests" --slurpfile chk "$check" --slurpfile found "$
   def ln: if (tostring | test("^[1-9][0-9]*$")) then tostring | tonumber else null end;
   def ids: if . == [] then "none" else map(flat) | join(",") end;
   $req[0] as $requests | $chk[0] as $checks
-  | "requests: \($requests | length), checks: \($checks | length)",
+  # Each path prints once in this legend; rows cite its id (F1), since full
+  # paths repeated three times a request were a fifth of the output.
+  | ([$requests[].file, $checks[].file] | map(select(type == "string")) | unique) as $files
+  | def fid: . as $f | "F\(($files | map(. == $f) | index(true)) + 1)";
+    def at: if type == "string" then fid else "?" end;
+    "requests: \($requests | length), checks: \($checks | length)",
     "requests with no check: \([$requests[].id] - [$checks[].id] | ids)",
     "checks with no request: \([$checks[].id] - [$requests[].id] | ids)",
+    "files:",
+    ($files | to_entries[] | "  F\(.key + 1) \(.value)"),
     ($requests[] as $q
       | [$checks[] | select(.id == $q.id)] as $qc
       | "",
         "== \($q.id) \($q.kind) by \($q.by // "?")\(if $q.thread_resolved then ", thread resolved" else "" end) ==",
         "ask: \($q.ask | flat)",
         "reply: \($q.author_reply // "none" | flat)",
-        "reviewed at: \(if $q.file then "\($q.file):\($q.line // "?")" else "no location" end)",
+        "reviewed at: \(if $q.file then "\($q.file | at):\($q.line // "?")" else "no location" end)",
         (if $qc == [] then "check: none"
-         else $qc[] | "check: \(.status // "?") at \(.file // "?"):\(.line // "?") | \(.note // "" | flat)" end),
+         else $qc[] | "check: \(.status // "?") at \(.file | at):\(.line // "?") | \(.note // "" | flat)" end),
         ($found[] | select(.claim | tostring | test("\\b\($q.id)\\b"))
           | "  \(.id) [\(.severity // "?")] \(.claim | flat) | fix: \(.fix // "none" | flat)"
             + (if .dropped then " | dropped: \(.dropped | flat)" else "" end)),
@@ -63,19 +70,41 @@ jq -rn --slurpfile req "$requests" --slurpfile chk "$check" --slurpfile found "$
         ([($qc[] | select(.file != null and (.line | ln) != null) | {file, line: (.line | ln), at: "checked line"}),
           ($q | select(.file != null and (.line | ln) != null) | {file, line: (.line | ln), at: "review-time line, may have moved"})]
           | first // empty
-          | "@@\t\(.file)\t\(.line)\t\(.at)"))
-' | while IFS= read -r row; do
+          | "@@\t\(.file)\t\(.file | fid)\t\(.line)\t\(.at)\t\($q.id)"))
+' | {
+# file:line -> the request whose window printed it, so overlapping windows
+# print each line once.
+declare -A shown
+while IFS= read -r row; do
   if [[ $row != @@* ]]; then
     printf '%s\n' "$row"
     continue
   fi
-  IFS=$'\t' read -r _ file line at <<<"$row"
+  IFS=$'\t' read -r _ file fid line at rid <<<"$row"
   if [[ ! -f $file ]]; then
-    printf -- '-- %s:%s not in the working tree --\n' "$file" "$line"
+    printf -- '-- %s:%s not in the working tree --\n' "$fid" "$line"
     continue
   fi
-  printf -- '-- %s:%s (%s) --\n' "$file" "$line" "$at"
   first=$((line > context ? line - context : 1))
+  last=$((line + context))
+  # Lines an earlier window printed are skipped; the cited line always prints.
+  skip=() owners=()
+  for ((l = first; l <= last; l++)); do
+    owner=${shown["$file:$l"]:-}
+    if [[ -z $owner ]]; then
+      shown["$file:$l"]=$rid
+    elif ((l != line)); then
+      skip+=("$l")
+      [[ " ${owners[*]} " == *" $owner "* ]] || owners+=("$owner")
+    fi
+  done
+  note=
+  ((${#owners[@]})) && note=", lines in $(IFS=,; echo "${owners[*]}")'s window omitted"
+  printf -- '-- %s:%s (%s%s) --\n' "$fid" "$line" "$at" "$note"
   # ">" marks the cited line.
-  CITED=$line FIRST=$first LAST=$((line + context)) perl -ne 'printf("%6d%s %s", $., ($. == $ENV{CITED} ? ">" : " "), $_) if $. >= $ENV{FIRST}; exit if $. >= $ENV{LAST}' -- "$file"
+  CITED=$line FIRST=$first LAST=$last SKIP=$(IFS=,; echo "${skip[*]}") perl -ne '
+    BEGIN { %skip = map { $_ => 1 } split /,/, $ENV{SKIP} }
+    printf("%6d%s %s", $., ($. == $ENV{CITED} ? ">" : " "), $_) if $. >= $ENV{FIRST} && !$skip{$.};
+    exit if $. >= $ENV{LAST}' -- "$file"
 done
+}

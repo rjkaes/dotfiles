@@ -55,6 +55,7 @@ Report each reviewer's finding count as it lands. Do not predict pending results
   Cited lines whose windows overlap share one window (`== file:12,15 ==`), and each finding shows its line (`@12`).
   It first finds each `quote` in its file. Tags: `[moved from N]` (the window shows where the quote is), `[quote not found]` (that code is not at HEAD: the claim likely rests on invented or stale code), `[no quote]`.
   Every finding has an id: `g`, `c` or `p` for the reviewer, then its index (`g3`).
+- Never re-read a script's output from its saved file when the result showed it whole. When the middle was cut, Read only the cut lines of that file.
 - Exit 1 names a findings file that is not a JSON array: SendMessage its sub-agent to rewrite it, then rerun. `missing` means that reviewer failed; report it.
 - Verify every finding, `dropped` ones included. Mark it Confirmed, Refuted or Could not confirm from the printed code.
   Open more of a file, with `Read` and `offset`/`limit`, only when a claim depends on code outside the window. `--context <lines>` widens every window.
