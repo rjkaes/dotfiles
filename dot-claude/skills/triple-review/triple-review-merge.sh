@@ -3,6 +3,7 @@
 # file, counts it, groups findings by file and prints them under the code
 # around their cited lines, so the orchestrator verifies from one compact
 # listing instead of reading three JSON files and whole source files.
+# anchor-quotes.pl first moves each line to where its quoted code is.
 # jq programs below use $ variables of their own, not shell ones.
 # shellcheck disable=SC2016
 set -euo pipefail
@@ -22,8 +23,8 @@ done
 
 # Prefix letters give every finding an id (g3, c1, p2) to map to a number.
 reviewers=(gemini-review:g code-review:c ponytail-review:p)
-records=$(mktemp) tags=$(mktemp)
-trap 'rm -f "$records" "$tags"' EXIT
+records=$(mktemp) raw=$(mktemp) tags=$(mktemp)
+trap 'rm -f "$records" "$raw" "$tags"' EXIT
 invalid=0 total=0
 for entry in "${reviewers[@]}"; do
   name=${entry%%:*} prefix=${entry##*:}
@@ -40,11 +41,12 @@ for entry in "${reviewers[@]}"; do
   count=$(jq length "$path")
   total=$((total + count))
   echo "$name: $count"
-  jq -c --arg p "$prefix" 'to_entries[] | .value + {id: "\($p)\(.key + 1)"}' "$path" >>"$records"
+  jq -c --arg p "$prefix" 'to_entries[] | .value + {id: "\($p)\(.key + 1)"}' "$path" >>"$raw"
 done
 echo "total: $total"
 # A bad file needs its sub-agent to rewrite it before any verification.
 ((invalid == 0)) || exit 1
+perl "${BASH_SOURCE[0]%/*}/anchor-quotes.pl" <"$raw" >"$records"
 
 # Only a positive integer line gets a window; any other value is shown as given.
 normalize='def ln: if (.line | tostring | test("^[1-9][0-9]*$")) then .line | tostring | tonumber else null end;'
@@ -75,6 +77,7 @@ jq -rs --argjson ctx "$context" --slurpfile tags "$tags" "$normalize"'
   def row: "  \(.id)"
     + (if .line != null then " @\(.line | flat)" else "" end)
     + " [\(.severity // "?")]"
+    + (if .anchor then " [\(.anchor)]" else "" end)
     + ($tags[0]["\(.file):\(.ln)"] as $t | if $t then " [\($t)]" else "" end)
     + " \(.claim | flat) | fix: \(.fix // "none" | flat)"
     + (if .dropped then " | dropped: \(.dropped | flat)" else "" end);

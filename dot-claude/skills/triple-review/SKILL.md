@@ -36,8 +36,9 @@ Each skill-leg prompt also says:
 - Change no code. Post nothing to GitHub.
 - No Agent tool: run the skill's review steps inline.
 - Write findings with the Write tool to `tmp/triple-review-$ARGUMENTS-<skill>.json`, `<skill>` being the skill name without its plugin prefix. No ReportFindings.
-- The file holds one JSON array, one object per finding, keys `file`, `line`, `severity`, `claim`, `fix`, `dropped`.
-- `file` and `line` are null when the finding has no location. `severity` is the skill's own label.
+- The file holds one JSON array, one object per finding, keys `file`, `line`, `quote`, `severity`, `claim`, `fix`, `dropped`.
+- `file`, `line` and `quote` are null when the finding has no location. `severity` is the skill's own label.
+- `quote` is the cited line's code, copied verbatim from the file at HEAD, one to three lines.
 - `dropped` is the reason the skill's own check dropped the finding, else null.
 - Include every finding at every severity, nits and dropped ones included. No count or word cap applies.
 - Run `jq empty <file>` and rewrite the file until it passes.
@@ -51,6 +52,7 @@ Report each reviewer's finding count as it lands. Do not predict pending results
 - Run `~/.claude/skills/triple-review/triple-review-merge.sh $ARGUMENTS`. Read no findings file yourself.
   It prints per-reviewer counts and the total, then every finding grouped by file, under the code 5 lines either side of its cited line, marked `>`.
   Cited lines whose windows overlap share one window (`== file:12,15 ==`), and each finding shows its line (`@12`).
+  It first finds each `quote` in its file. Tags: `[moved from N]` (the window shows where the quote is), `[quote not found]` (that code is not at HEAD: the claim likely rests on invented or stale code), `[no quote]`.
   Every finding has an id: `g`, `c` or `p` for the reviewer, then its index (`g3`).
 - Exit 1 names a findings file that is not a JSON array: SendMessage its sub-agent to rewrite it, then rerun. `missing` means that reviewer failed; report it.
 - Verify every finding, `dropped` ones included. Mark it Confirmed, Refuted or Could not confirm from the printed code.
@@ -74,5 +76,5 @@ Each finding gets one or two sentences and one fix.
 
 A finding that fits two sections goes in the higher one.
 
-Give the script's `capture:` path. End with `Verdict: Ship.` or `Verdict: fix <n> first.`
+Give the script's `capture:` path and its `coverage:` line. End with `Verdict: Ship.` or `Verdict: fix <n> first.`
 Change no code.
