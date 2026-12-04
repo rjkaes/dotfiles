@@ -19,7 +19,7 @@ The report lists every finding at every severity. The user picks what gets fixed
 
 ## 2. Run the three reviews in parallel
 
-Start all three in one message.
+Start all three in one message. The script that starts the Agent calls returns nothing: each launch result is 2 KB of metadata, and the completion notification carries the result.
 
 - Script leg: one Bash call with `run_in_background: true`, from the repo root: `~/.claude/skills/gemini-review/gemini-review.sh --nits --findings-out tmp/triple-review-$ARGUMENTS-gemini-review.json $ARGUMENTS`.
   The script does every `gemini-review` step but verification, which step 3 does. It needs no judgment and prints about 6 lines, so no sub-agent runs it, and a background run has no 10-minute foreground limit.
@@ -59,6 +59,8 @@ Report each reviewer's finding count as it lands. Do not predict pending results
 - Exit 1 names a findings file that is not a JSON array: SendMessage its sub-agent to rewrite it, then rerun. `missing` means that reviewer failed; report it.
 - Verify every finding, `dropped` ones included. Mark it Confirmed, Refuted or Could not confirm from the printed code.
   Open more of a file, with `Read` and `offset`/`limit`, only when a claim depends on code outside the window. `--context <lines>` widens every window.
+  Start a read at the enclosing method or type, never at line 1. Set no line cap: a race or lifecycle claim needs its whole method.
+  Search with `rg -l` or `rg -c` first, then print matches only from files a finding cites, or with a symbol name as the pattern. One `rg` over a test folder printed 15 KB of fixtures no finding cited.
 - A group with no line, or no location: search the code for the claim and name where you looked.
 - Merge findings across reviewers only when they share a root cause. Name every reviewer that raised it.
 - Number findings once across all reviewers, so the user can say "fix 2 and 5".

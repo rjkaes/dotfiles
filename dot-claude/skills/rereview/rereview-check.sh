@@ -71,10 +71,17 @@ jq -rn --slurpfile req "$requests" --slurpfile chk "$check" --slurpfile found "$
           | "  \(.id) [\(.severity // "?")] \(.claim | flat) | fix: \(.fix // "none" | flat)"
             + (if .dropped then " | dropped: \(.dropped | flat)" else "" end)),
         # The checked line is current; the review-time line may have moved since.
-        ([($qc[] | select(.file != null and (.line | ln) != null) | {file, line: (.line | ln), at: "checked line"}),
-          ($q | select(.file != null and (.line | ln) != null) | {file, line: (.line | ln), at: "review-time line, may have moved"})]
+        # A done check whose quote anchored at its line prints the quote alone:
+        # the check already read the code, and these windows were a quarter of
+        # the output in one run. span 0 prints the full window.
+        ([($qc[] | select(.file != null and (.line | ln) != null)
+            | {file, line: (.line | ln), at: "checked line",
+               span: (if .status == "done" and .anchor == null and (.quote | type) == "string"
+                      then .quote | rtrimstr("\n") | split("\n") | length else 0 end)}),
+          ($q | select(.file != null and (.line | ln) != null)
+            | {file, line: (.line | ln), at: "review-time line, may have moved", span: 0})]
           | first // empty
-          | "@@\t\(.file)\t\(.file | fid)\t\(.line)\t\(.at)\t\($q.id)"))
+          | "@@\t\(.file)\t\(.file | fid)\t\(.line)\t\(.at)\t\($q.id)\t\(.span)"))
 ' | {
 # file:line -> the request whose window printed it, so overlapping windows
 # print each line once.
@@ -84,13 +91,16 @@ while IFS= read -r row; do
     printf '%s\n' "$row"
     continue
   fi
-  IFS=$'\t' read -r _ file fid line at rid <<<"$row"
+  IFS=$'\t' read -r _ file fid line at rid span <<<"$row"
   if [[ ! -f $file ]]; then
     printf -- '-- %s:%s not in the working tree --\n' "$fid" "$line"
     continue
   fi
-  first=$((line > context ? line - context : 1))
-  last=$((line + context))
+  if ((span)); then
+    first=$line last=$((line + span - 1)) at="quoted lines at $at"
+  else
+    first=$((line > context ? line - context : 1)) last=$((line + context))
+  fi
   # Lines an earlier window printed are skipped; the cited line always prints.
   skip=() owners=()
   for ((l = first; l <= last; l++)); do

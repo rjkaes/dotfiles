@@ -22,7 +22,7 @@ It saves the review threads, reviews and PR conversation to `tmp/rereview-<n>-ra
 A sub-agent turns the skeleton into the ledger. The skeleton holds every comment in full (48 KB on a 19-thread PR), and later steps need only the ledger.
 Read none of the skeleton, asks or requests files, and run no `jq` over them but step 3's exit 3 query: step 5's script prints each request beside its code.
 
-One Agent call, `subagent_type: claude`, `model: sonnet`, `effort: medium`. Extraction needs judgment (two asks in one comment, a reply posted in the PR conversation), and a missed request goes unchecked.
+One Agent call, `subagent_type: claude`, `model: sonnet`, `effort: medium`, from a script that returns nothing: the launch result is 2 KB of metadata. Extraction needs judgment (two asks in one comment, a reply posted in the PR conversation), and a missed request goes unchecked.
 The prompt says, with `<n>` filled in:
 
 > Goal: write the request ledger for PR #<n>'s re-review: every request a reviewer made, with the author's reply. A later step checks each request against the code, so a request missing from the ledger is never checked.
@@ -46,7 +46,7 @@ The prompt says, with `<n>` filled in:
 >
 > Escalate: stop and report when the skeleton is missing or not JSON, or the ledger script still fails after 3 fixes.
 
-Run step 3 while it works; step 4 needs the ledger, since the `code-review` leg reads it.
+Wait for it: step 3's script reads the ledger's review commits, and exits 1 without it.
 Report the request count and the sources with no request.
 
 ## 3. Map the fix range
@@ -108,8 +108,9 @@ Open no code until the three reviewers and the request check have returned. Thei
 Run `~/.claude/skills/rereview/rereview-check.sh <n>`. For every ledger entry it prints the ask, the author's reply, its `requests-check.json` entry, every finding whose `claim` names its `id`, and the code around the checked line (else the review-time line).
 Each check's `quote` is found in its file first: `[moved from N]` (the window shows where the quote is), `[quote not found]` (the evidence is not at HEAD: check that request from the code), `[no quote]`.
 Paths print once under `files:`, and rows cite them as `F1`. A window skips lines an earlier request's window printed.
+A `done` check whose quote is at its cited line prints only the quoted lines: the check already read the code there. Every other check prints the full window.
 Never re-read a script's output from its saved file when the result showed it whole. When the middle was cut, Read only the cut lines of that file.
-It also lists requests with no check: check those from the code yourself. Open more code, with `Read` and `offset`/`limit`, only when a claim depends on code outside the window.
+It also lists requests with no check: check those from the code yourself. Open more code, with `Read` and `offset`/`limit`, only when a claim depends on code outside the window, and search as `/triple-review` step 3 says.
 Check each claim and decide:
 
 - `Resolved`: the code does what was asked, and the reviewer's failure case can no longer happen. Name the test that pins it, or say none does.
