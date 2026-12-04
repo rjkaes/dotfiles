@@ -24,7 +24,8 @@ Start all three in one message.
 - Script leg: one Bash call with `run_in_background: true`, from the repo root: `~/.claude/skills/gemini-review/gemini-review.sh --nits --findings-out tmp/triple-review-$ARGUMENTS-gemini-review.json $ARGUMENTS`.
   The script does every `gemini-review` step but verification, which step 3 does. It needs no judgment and prints about 6 lines, so no sub-agent runs it, and a background run has no 10-minute foreground limit.
   A non-zero exit: report its stderr and go on with the other two reviewers.
-- Skill legs: two Agent calls, `subagent_type: claude`, `model: sonnet`. Each prompt names one skill for the sub-agent to invoke with the Skill tool:
+- Skill legs: two Agent calls, `subagent_type: claude`, `model: sonnet`, `effort: medium`. Each prompt names one skill for the sub-agent to invoke with the Skill tool:
+  Medium fixes each leg's thinking level here; without it a leg runs at its default level. Step 3 checks every finding against the code, so a leg's false positives cost little. Raise it to high when `/cr tune` shows the reviews missing bugs.
   - `code-review` with args `low`. Scope: `git diff origin/<base>...HEAD` for PR #$ARGUMENTS, `<base>` from step 1.
   - `ponytail:ponytail-review` with args `PR #$ARGUMENTS`.
 

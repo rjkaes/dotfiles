@@ -21,7 +21,8 @@ Invoke the Skill tool with skill `triple-review`, args `<n>`. Follow its steps 1
   It writes `tmp/cr-<n>-context.md`: ticket ids, size by directory, dependency and migration changes, the repo's decision and spec docs, and the changed files. It prints a 4-line summary. Read only the summary.
   `author: ... (you)` means this is the user's own PR: step 6 changes.
   `tickets: none`: ask the user for the ClickUp task, or go on without one and say so under Intent.
-- Step 2: start a fourth Agent call in the same message, `subagent_type: claude`, `model: sonnet`, with the prompt under "Architecture leg" below.
+- Step 2: start a fourth Agent call in the same message, `subagent_type: claude`, `model: sonnet`, `effort: medium`, with the prompt under "Architecture leg" below.
+  The leg mostly reads and cites code. Step 3 verifies its deviations and design notes, so medium effort is enough.
 - Step 3: run the merge script with `--architecture`, so findings `a1`, `a2`, ... join the listing.
   Read `tmp/cr-<n>-architecture.md` whole: it is the report's first half, and verification needs it.
   Verify its Intent deviations and Design map notes like findings; most also arrive as `a` findings.
