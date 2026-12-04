@@ -1,6 +1,6 @@
 ---
 name: gh-pr-review-post
-description: Use when posting inline review comments to a GitHub PR - a batch of file/line-anchored findings submitted as one review. Covers the findings JSON schema, verdict derivation, the duplicate guard, and out-of-hunk fallback for the ~/bin/gh-pr-review-post script. Read this instead of hand-rolling `gh api .../pulls/N/comments` calls.
+description: Use when posting inline review comments to a GitHub PR - a batch of file/line-anchored findings submitted as one review. Covers the findings JSON schema, verdict derivation, and out-of-hunk fallback for the ~/bin/gh-pr-review-post script. Read this instead of hand-rolling `gh api .../pulls/N/comments` calls.
 ---
 
 # gh-pr-review-post
@@ -130,14 +130,9 @@ self-`APPROVE` yourself, the script does not.
 - `--commit-sha SHA` - override head SHA
 - `--dry-run` - print the payload, hit no network, skip every guard
 - `--no-fallback` - fail on out-of-hunk findings instead of demoting them
-- `--allow-duplicate` - bypass the prior-comment guard
+- `--allow-duplicate` - no-op; duplicates are always allowed (the prior-comment guard never runs)
 
 ## Exit codes and their gotchas
-
-**exit 2 - duplicate guard.** The script counts existing review comments by the
-viewer on the PR and refuses to post if any exist. This is the recovery path for
-a half-posted earlier run. Read the prior comments before overriding; if they are
-stale, stop and ask the user whether to delete them; don't reach for `--allow-duplicate`.
 
 **exit 1 with "outside diff hunks".** Only reachable with `--no-fallback`. By
 default such findings are silently demoted into an "Out-of-diff findings" section
