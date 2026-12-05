@@ -6,7 +6,7 @@ argument-hint: <pr-number> [focus note]
 
 Re-review PR #$ARGUMENTS after the author's fixes.
 Two questions: was each requested change made correctly, and did the fixes add new issues?
-Change no code. Post nothing to GitHub.
+Change no code. Post to GitHub only in step 7, after the user picks an action.
 
 ## 1. Parse the arguments
 
@@ -131,3 +131,17 @@ Where a fix lives in another PR, check that PR is merged into the base and the c
 3. End with one verdict line:
    - `Verdict: Ship.` when every request is `Resolved`, `Resolved differently` and closed, or `Answered`, and no Must fix finding remains.
    - Otherwise `Verdict: <ids and numbers> first.`, naming the open requests and the findings to fix (`R2, 3 and 5 first.`).
+4. End with: "Triage: post, drop with a reason, make optional, or `author <id or number>: <question>`."
+
+## 7. Draft and post
+
+Act on the user's triage. The user's own PR: post nothing, list the fixes, and apply them only on a go.
+
+Someone else's PR:
+
+1. Invoke the Skill tool with skills `gh-pr-review-post` and `github-voice`.
+2. Write `tmp/rereview-<n>-comments.json`:
+   - `Not resolved`, `Partial` or `Regressed` request: `todo` (`issue` for security, correctness or data loss), at the HEAD file and line from its check. `detail` opens with a link to the original thread (its `url` in `tmp/rereview-<n>-requests.json`), then gives what is still missing in that skill's `detail` order.
+   - A question with no reply, an `Answered` the code contradicts, or an `author` triage: `question`. The post script @-mentions the author.
+   - New findings: /cr step 6's type mapping.
+3. Follow /cr step 6 items 3 to 5, with `tmp/rereview-<n>-summary.md` as the summary file.

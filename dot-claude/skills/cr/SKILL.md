@@ -83,7 +83,7 @@ Report in this order:
 6. Coverage: the gemini-review `coverage:` line and any reviewer that failed.
 7. The path `tmp/cr-<n>-architecture.md`, which holds the walkthrough, the architecture table and the design map.
 
-End with: "Triage: post, drop with a reason, make optional, or ask about any finding by number."
+End with: "Triage: post, drop with a reason, make optional, ask about any finding by number, or `author <number>: <question>`."
 Change no code.
 
 ## 5. Triage
@@ -94,6 +94,7 @@ Wait for the user. Act on each instruction by finding number:
 - `optional <number>`: draft it as a nit the author may skip.
 - `drop <number>: <reason>`: leave it out. When the reason is a convention, propose a do-not-flag entry, global or repo, and add it only on a yes.
 - `ask <number>`: answer from the code with `file:line`. The finding stays open.
+- `author <number>: <question>`: draft a `question` comment to the PR author at that finding's line. The post script @-mentions the author.
 - An issue the user raises that the review missed: note it for the log as `missed`.
 
 ## 6. Draft and post
@@ -106,7 +107,7 @@ Someone else's PR:
    State each comment on its merits. Never name a reviewer, model or tool.
    Research caveats meant for the user stay out of comments.
 3. Show each draft's description and detail. Apply the user's edits, then log the general ones as `github-voice` Corrections say.
-4. Ask for the action: Comment, Approve or Request changes.
+4. Ask for the action: Comment, Approve or Request changes. A `question` with nothing blocking derives Comment.
 5. Run `gh-pr-review-post <n> --event <action> --summary tmp/cr-<n>-summary.md --dry-run < tmp/cr-<n>-comments.json`, then the same without `--dry-run`.
    Write the summary file first: one or two sentences, no finding repeated.
 

@@ -53,9 +53,14 @@ JSON array. Per object:
 
 Do not pre-prefix `description` with the type. The script renders a
 GitHub alert box per type (`issue` CAUTION, `todo`/`chore` WARNING,
-`suggestion`/`nitpick` TIP, others NOTE, `praise` none) headed
-`🔴 **issue (blocking):** description`, with `detail` inside the box;
-prefixing yourself doubles it. Write `detail` as plain markdown: the
+`suggestion`/`nitpick` TIP, `question` IMPORTANT, others NOTE, `praise`
+none) headed `🔴 **issue (blocking):** description`, with `detail` inside
+the box; prefixing yourself doubles it.
+
+A `question` is headed `❓ **question for @<author> (please reply):**`, and
+the review body opens with `@<author>, N questions need your answer:` and
+one `file:line` bullet per question. Never write the mention yourself. On
+the viewer's own PR there is no mention. Write `detail` as plain markdown: the
 script adds the `> ` quoting, and a ```` ```suggestion ```` block inside
 still renders as a suggested change.
 
@@ -76,39 +81,42 @@ Example:
 
 ## Writing the comments
 
-Write for a junior developer. Each comment says what is wrong, why it must
-change, and which concept to learn from it.
+An LLM implements each comment. Give every fact it needs and no extra words.
 
-- `description` states the defect as its effect, in plain words: "Tax is
+- `description` states the defect as its effect, ≤ 15 words: "Tax is
   applied before the discount, so tiered invoices are overcharged".
-- `detail` covers four things, in order:
-  1. What the code does now, naming the line or symbol.
-  2. Why that breaks: a concrete input, the wrong result, and who sees it.
-     "Best practice" with no consequence is not a reason.
-  3. The fix. For a few lines on a `RIGHT`-side range, use a
-     ```` ```suggestion ```` block; GitHub turns it into a one-click commit
-     that replaces `start_line`..`line`.
-  4. The general concept by its searchable name (off-by-one, N+1 query,
-     race condition), plus an official doc link when one exists.
-- Define jargon in a clause on first use.
+- `detail`, ≤ 80 words plus code, in order:
+  1. Current: the symbol and its line.
+  2. Failure: one concrete input and the wrong result. "Best practice"
+     with no consequence is not a reason.
+  3. Fix: the exact change. For a few lines on a `RIGHT`-side range, a
+     ```` ```suggestion ```` block (a one-click commit replacing
+     `start_line`..`line`), else code. List every other instance of the
+     pattern as `file:line`.
+  4. Test: the assertion that proves the fix.
+  5. Concept: one sentence with its searchable name (off-by-one, N+1
+     query), plus an official doc link when one exists.
+  Cut a part that adds nothing.
+- No hedge that leaves the fix open ("maybe consider", "you could").
 - `praise` names what works and why, so the pattern gets repeated.
-- `question` says what prompted it, so the answer teaches both sides.
+- `question` says what prompted it and what changes for each answer: "If
+  the client retries, delete this loop." A question for the author is
+  always type `question`: the script adds the mention.
 - `nitpick` marks itself optional and still gives the reason.
 - Skip "just", "simply", "obviously": they tell the reader a gap is their fault.
 
 Example `detail` (rendered as markdown below the header):
 
 ```markdown
-`apply_tax` (line 84) runs before `apply_discount` (line 91), so tax is
-charged on the pre-discount subtotal. A $1,000 order with a $100 volume
-discount and 13% tax bills $1,030 (tax on $1,000) instead of $1,017 (tax
-on $900).
+`apply_tax` (line 84) runs before `apply_discount` (line 91). A $1,000
+order with a $100 discount and 13% tax bills $1,030. It should bill $1,017.
 
-Fix: call `apply_discount` first, then `apply_tax` on its result.
+Fix: call `apply_discount` first, then pass its result to `apply_tax`.
+Same order in `credit_note.rb:52`.
 
-Background: a discount lowers the taxable base, so tax applies to the
-discounted price. When two steps adjust the same amount, their order is
-part of the business rule; pin it with a test that asserts one known total.
+Test: assert that order totals $1,017.
+
+A discount lowers the taxable base, so step order is a business rule.
 ```
 
 ## Verdict
@@ -116,7 +124,8 @@ part of the business rule; pin it with a test that asserts one known total.
 Derived unless `--event` overrides it:
 
 - any `issue` / `todo` / `chore` → `REQUEST_CHANGES`
-- findings present, none blocking → `APPROVE`
+- any `question`, none blocking → `COMMENT` (an approval lets the author merge unanswered)
+- findings present, none blocking, no `question` → `APPROVE`
 - empty array → `COMMENT` (requires `--summary` or `--summary-text`)
 
 If the viewer authored the PR, `REQUEST_CHANGES` is auto-downgraded to `COMMENT`
