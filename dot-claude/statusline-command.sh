@@ -96,14 +96,15 @@ ctx_size=$(echo "$input" | jq -r '.context_window.context_window_size // 0')
 ctx_used_pct=$(echo "$input" | jq -r '.context_window.used_percentage // empty')
 ctx_free_pct=$(echo "$input" | jq -r '.context_window.remaining_percentage // empty')
 ctx_out=$(echo "$input" | jq -r '.context_window.total_output_tokens // 0')
+ctx_tokens=$(echo "$input" | jq -r '.context_window.total_input_tokens // 0')
 rl_five_pct=$(echo "$input" | jq -r '.rate_limits.five_hour.used_percentage // empty')
 
 if [ -n "$ctx_used_pct" ] && [ "$ctx_size" -gt 0 ]; then
     pct_used=$(printf '%.0f' "$ctx_used_pct")
     pct_free=$([ -n "$ctx_free_pct" ] && printf '%.0f' "$ctx_free_pct" || echo $(( 100 - pct_used )))
 
-    # Derive used tokens from percentage (total_input_tokens is per-turn only)
-    ctx_tokens=$(awk "BEGIN {printf \"%.0f\", $pct_used * $ctx_size / 100}")
+    # Since v2.1.336 used_percentage is of the auto-compact window, not ctx_size,
+    # so the token count comes from total_input_tokens (current context).
     if [ "$ctx_tokens" -ge 1000 ]; then
         ctx_fmt=$(awk "BEGIN {printf \"%.1fk\", $ctx_tokens/1000}")
     else
@@ -131,7 +132,7 @@ if [ -n "$ctx_used_pct" ] && [ "$ctx_size" -gt 0 ]; then
     else                               bar_color="$ORANGE"
     fi
 
-    tokens_part="${BOLD}${GREEN}⧉ ${ctx_fmt}/${max_fmt}${RESET} ${BOLD}${bar_color}${bar}${RESET} ${DIM}${pct_free}% free (out ${out_fmt})${RESET}"
+    tokens_part="${BOLD}${GREEN}⧉ ${ctx_fmt}/${max_fmt}${RESET} ${BOLD}${bar_color}${bar}${RESET} ${DIM}${pct_free}% to compact (out ${out_fmt})${RESET}"
 fi
 
 # Rate limit (Claude.ai Pro/Max only — absent on API)
