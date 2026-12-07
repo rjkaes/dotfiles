@@ -34,7 +34,9 @@ The prompt says, with `<n>` filled in:
 > - `src`: the skeleton entry's id. A comment with two asks gets two lines with the same `src`.
 > - `kind`: `change` (a defect or requested edit) or `question`.
 > - `ask`: the request in one sentence, with its failure case if the reviewer gave one.
-> - `reply`: what the author says was done, with the commits they name. Null if no reply.
+> - `reply`: what the author says was done, with the commits and tests they name. Null if no reply. A Commit of `#<pr>` means another PR holds the fix: keep it in `reply`.
+>
+> A review response checklist row whose Thread link equals a skeleton entry's `url` belongs to that entry: set `src` from it and take `reply` from the row's What was done, Status, Test and Commit. Rows with no Thread link (older checklists) or no matching `url`: match them by judgment, as before.
 >
 > Requests come from every reviewer except the PR author, bots included. Skip approvals with an empty body, and comments with no request (thanks, +1).
 >
@@ -122,7 +124,7 @@ Check each claim and decide:
 
 A thread marked resolved on GitHub proves nothing. Check the code.
 Where the author cites a test, open it and confirm it asserts the reviewer's failure case.
-Where a fix lives in another PR, check that PR is merged into the base and the code is at HEAD.
+Where a fix lives in another PR, check that PR is merged into the base and the code is at HEAD. A reply naming a `#<pr>` commit triggers this check.
 
 ## 6. Report
 
