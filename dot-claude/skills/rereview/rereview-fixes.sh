@@ -36,7 +36,6 @@ if [[ -n $from_override ]]; then
   mapfile -t fix_commits < <(git rev-list --reverse --no-merges "$from..HEAD")
 else
   mapfile -t oids < <(jq -r '[.[].reviewed_at | select(. != null)] | unique[]' "$requests")
-  ((${#oids[@]})) || die "no request has a reviewed_at; rerun with --from <commit>" 3
   present=() missing=()
   for oid in "${oids[@]}"; do
     # A force-push can drop the reviewed commit from the branch; fetch by oid.
@@ -45,29 +44,37 @@ else
   done
   for oid in "${missing[@]}"; do
     ids=$(jq -r --arg o "$oid" '[.[] | select(.reviewed_at == $o) | .id] | join(",")' "$requests")
-    echo "rereview-fixes: reviewed commit $oid is gone ($ids); its fixes may lie before <from>" >&2
+    echo "rereview-fixes: reviewed commit $oid is gone ($ids); fix range is the whole PR" >&2
   done
-  ((${#present[@]})) || die "every reviewed commit is gone; pick the fix commits the author's replies name and rerun with --from <parent of the oldest>" 3
-
-  declare -A is_fix=()
-  for oid in "${present[@]}"; do
-    base_at_review=$(git merge-base "origin/$base" "$oid")
-    printf '### reviewed at %s\n' "$oid" >>"$rangediff"
-    git range-diff --no-color "$base_at_review..$oid" "origin/$base..HEAD" >>"$rangediff"
-    # '>' is a new commit, '!' a changed one; '<' (dropped, or a stacked PR's
-    # old base) and '=' are not fixes.
+  # A replacement commit cannot be matched to its original, and a reply names
+  # fixes the author chose; neither is evidence. The whole PR misses no fix.
+  if ((${#missing[@]})) || ((! ${#oids[@]})); then
+    ((${#oids[@]})) || echo "rereview-fixes: no request has a reviewed_at; fix range is the whole PR" >&2
+    echo "whole PR: no range-diff" >"$rangediff"
+    from=$(git merge-base "origin/$base" HEAD)
+    mapfile -t fix_commits < <(git rev-list --reverse --no-merges "$from..HEAD")
+    ((${#fix_commits[@]})) || from=''
+  else
+    declare -A is_fix=()
+    for oid in "${present[@]}"; do
+      base_at_review=$(git merge-base "origin/$base" "$oid")
+      printf '### reviewed at %s\n' "$oid" >>"$rangediff"
+      git range-diff --no-color "$base_at_review..$oid" "origin/$base..HEAD" >>"$rangediff"
+      # '>' is a new commit, '!' a changed one; '<' (dropped, or a stacked PR's
+      # old base) and '=' are not fixes.
+      while read -r sha; do
+        is_fix[$(git rev-parse "$sha")]=1
+      done < <(git range-diff --no-color "$base_at_review..$oid" "origin/$base..HEAD" |
+        perl -ne 'print "$1\n" if /^\s*(?:\d+|-+):\s+\S+\s+[!>]\s+\d+:\s+([0-9a-f]{4,})\s/')
+    done
+    # Branch order, oldest first, so <from> is the parent of the oldest fix.
     while read -r sha; do
-      is_fix[$(git rev-parse "$sha")]=1
-    done < <(git range-diff --no-color "$base_at_review..$oid" "origin/$base..HEAD" |
-      perl -ne 'print "$1\n" if /^\s*(?:\d+|-+):\s+\S+\s+[!>]\s+\d+:\s+([0-9a-f]{4,})\s/')
-  done
-  # Branch order, oldest first, so <from> is the parent of the oldest fix.
-  while read -r sha; do
-    [[ -n ${is_fix[$sha]:-} ]] && fix_commits+=("$sha")
-  done < <(git rev-list --reverse --no-merges "origin/$base..HEAD")
-  from=''
-  if ((${#fix_commits[@]})); then
-    from=$(git rev-parse --verify --quiet "${fix_commits[0]}^") || die "oldest fix commit ${fix_commits[0]} has no parent"
+      [[ -n ${is_fix[$sha]:-} ]] && fix_commits+=("$sha")
+    done < <(git rev-list --reverse --no-merges "origin/$base..HEAD")
+    from=''
+    if ((${#fix_commits[@]})); then
+      from=$(git rev-parse --verify --quiet "${fix_commits[0]}^") || die "oldest fix commit ${fix_commits[0]} has no parent"
+    fi
   fi
 fi
 
