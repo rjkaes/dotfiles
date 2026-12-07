@@ -28,20 +28,39 @@ whose=other
 # ClickUp: CU-<id> (the GitHub integration's form) and task URLs anywhere;
 # custom ids (DEV-1234) only in the branch and title, since a body holds
 # look-alikes; the standards below look like custom ids too. Chat URLs end
-# in a message id and do not match the /t/ form.
-tickets=$(BRANCH=$(field .headRefName) TITLE=$(field .title) BODY=$(field '.body // ""') perl -e '
+# in a message id and do not match the /t/ form. Ids on a body line starting
+# "Deferred:" are work this PR leaves, not its intent: they print apart, and
+# an id that is also a ticket elsewhere stays a ticket.
+found=$(BRANCH=$(field .headRefName) TITLE=$(field .title) BODY=$(field '.body // ""') perl -e '
   my (%seen, @found);
   sub add { my ($id, $where) = @_; push @found, "$id ($where)" unless $seen{lc $id}++ }
+  sub ids {
+    my $text = shift; my @ids;
+    push @ids, $1 while $text =~ /\bCU-([0-9a-z]+)\b/gi;
+    push @ids, $1 while $text =~ m{app\.clickup\.com/t/(?:\d+/)?([A-Za-z0-9-]+)}g;
+    @ids;
+  }
+  my $deferred_text = "";
   for my $where (qw(branch title body)) {
     my $text = $ENV{uc $where};
-    add($1, $where) while $text =~ /\bCU-([0-9a-z]+)\b/gi;
-    add($1, $where) while $text =~ m{app\.clickup\.com/t/(?:\d+/)?([A-Za-z0-9-]+)}g;
+    if ($where eq "body") {
+      my $kept = "";
+      for (split /^/, $text) { if (/^\s*Deferred:/) { $deferred_text .= $_ } else { $kept .= $_ } }
+      $text = $kept;
+    }
+    add($_, $where) for ids($text);
     next if $where eq "body";
     while ($text =~ /\b([A-Z][A-Z0-9]*)-([0-9]+)\b/g) {
       add("$1-$2", "$where, custom id shape") unless $1 =~ /^(UTF|SHA|MD|ISO|RFC|CVE|ES|TLS|SSL|HTTP|AES|RSA|UTC|GMT|X)$/;
     }
   }
-  print "$_\n" for @found;')
+  print "$_\n" for @found;
+  my %deferred_seen;
+  for my $id (ids($deferred_text)) {
+    print "deferred\t$id (body, deferred)\n" unless $seen{lc $id} || $deferred_seen{lc $id}++;
+  }')
+tickets=$(perl -ne 'print unless /^deferred\t/' <<<"$found")
+deferred=$(perl -ne 's/^deferred\t// and print' <<<"$found")
 
 mapfile -t changed < <(git diff --name-only --no-renames "$range")
 manifest_re='(^|/)(package\.json|[^/]+\.csproj|Directory\.Packages\.props|packages\.config|go\.mod|requirements[^/]*\.txt|pyproject\.toml|Gemfile|Cargo\.toml|composer\.json|pom\.xml|build\.gradle(\.kts)?)$'
@@ -63,6 +82,13 @@ mapfile -t docs < <(git ls-files -- 'docs/*.md' 'adr/*.md' 'CLAUDE.md' 'AGENTS.m
     printf '%s\n' "$tickets"
   else
     echo 'none found in the branch, title or body'
+  fi
+
+  printf '\n## Deferred tickets\n\n'
+  if [[ -n $deferred ]]; then
+    printf '%s\n' "$deferred"
+  else
+    echo 'none'
   fi
 
   printf '\n## Size\n\n'
