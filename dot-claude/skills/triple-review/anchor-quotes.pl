@@ -9,6 +9,7 @@
 use strict;
 use warnings;
 use JSON::PP;
+use Encode qw(decode);
 
 my $codec = JSON::PP->new->utf8->canonical;
 my %docs;
@@ -24,11 +25,13 @@ sub normalize {
 sub load {
   my ($path) = @_;
   return $docs{$path} if exists $docs{$path};
-  open my $fh, '<:encoding(UTF-8)', $path or return $docs{$path} = undef;
+  # Byte-wise decode: a Latin-1 or binary file gets U+FFFD per bad byte, where
+  # the :encoding(UTF-8) layer warned once per byte on stderr.
+  open my $fh, '<:raw', $path or return $docs{$path} = undef;
   my (@lines, @numbers, @offsets);
   my $length = 0;
   while (my $raw = <$fh>) {
-    my $line = normalize($raw);
+    my $line = normalize(decode('UTF-8', $raw));
     next if $line eq '';
     push @offsets, $length;
     push @lines, $line;
