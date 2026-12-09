@@ -107,6 +107,9 @@
 [help]
     autocorrect = prompt
 
+[log]
+    showSignature = true
+
 [interactive]
     diffFilter = delta --color-only
 
@@ -139,6 +142,7 @@
     fsckObjects = true
 
 [tag]
+    gpgsign = true
     sort = version:refname
 
 [transfer]
