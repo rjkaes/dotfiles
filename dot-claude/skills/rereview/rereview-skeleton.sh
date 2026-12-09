@@ -17,25 +17,48 @@ raw=tmp/rereview-$n-raw.json
 conversation=tmp/rereview-$n-conversation.json
 skeleton=tmp/rereview-$n-skeleton.json
 
-# ponytail: first:100 threads, first:50 comments per thread, first:100
-# reviews, no pagination; upgrade when a PR exceeds them.
-gh api graphql -F owner='{owner}' -F repo='{repo}' -F n="$n" -f query='
-query($owner: String!, $repo: String!, $n: Int!) {
+# One connection per paginated query: gh's --paginate follows a single
+# pageInfo. --slurp gives an array of pages, joined into the raw shape the
+# jq below reads. 50 comments per thread is a fixed cap; a longer thread
+# gets a warning on stderr.
+threads_pages=$(gh api graphql --paginate --slurp -F owner='{owner}' -F repo='{repo}' -F n="$n" -f query='
+query($owner: String!, $repo: String!, $n: Int!, $endCursor: String) {
+  repository(owner: $owner, name: $repo) {
+    pullRequest(number: $n) {
+      reviewThreads(first: 100, after: $endCursor) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          isResolved isOutdated path line originalLine
+          comments(first: 50) { totalCount nodes {
+            author { login } createdAt url body commit { oid } originalCommit { oid }
+          } }
+        }
+      }
+    }
+  }
+}')
+reviews_pages=$(gh api graphql --paginate --slurp -F owner='{owner}' -F repo='{repo}' -F n="$n" -f query='
+query($owner: String!, $repo: String!, $n: Int!, $endCursor: String) {
   repository(owner: $owner, name: $repo) {
     pullRequest(number: $n) {
       author { login } headRefOid baseRefName
-      reviewThreads(first: 100) { nodes {
-        isResolved isOutdated path line originalLine
-        comments(first: 50) { nodes {
-          author { login } createdAt url body commit { oid } originalCommit { oid }
-        } }
-      } }
-      reviews(first: 100) { nodes {
-        author { login } state submittedAt url commit { oid } body
-      } }
+      reviews(first: 100, after: $endCursor) {
+        pageInfo { hasNextPage endCursor }
+        nodes { author { login } state submittedAt url commit { oid } body }
+      }
     }
   }
-}' >"$raw"
+}')
+jq -n --argjson threads "$threads_pages" --argjson reviews "$reviews_pages" '
+($reviews[0].data.repository.pullRequest | {author, headRefOid, baseRefName}) + {
+  reviewThreads: {nodes: [$threads[].data.repository.pullRequest.reviewThreads.nodes[]]},
+  reviews: {nodes: [$reviews[].data.repository.pullRequest.reviews.nodes[]]}
+} | {data: {repository: {pullRequest: .}}}' >"$raw"
+
+jq -r '.data.repository.pullRequest.reviewThreads.nodes[]
+  | select(.comments.totalCount > 50)
+  | "warning: thread \(.comments.nodes[0].url) has \(.comments.totalCount) comments; only the first 50 are read"' \
+  "$raw" >&2
 
 # --paginate prints one JSON array per page; --slurpfile plus add joins them.
 gh api --paginate "repos/{owner}/{repo}/issues/$n/comments" >"$conversation"
