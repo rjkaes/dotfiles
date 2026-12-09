@@ -26,7 +26,7 @@ Invoke the Skill tool with skill `triple-review`, args `<n>`. Follow its steps 1
 - Step 3: run the merge script with `--architecture`, so findings `a1`, `a2`, ... join the listing.
   Read `tmp/cr-<n>-architecture.md` whole: it is the report's first half, and verification needs it.
   Verify its Intent deviations and Design map notes like findings; most also arrive as `a` findings.
-- Skip its step 4. Step 4 below replaces it.
+- Skip its step 4. Step 4 below uses its sections and verdict rule and adds the intent and design sections.
 
 ### Architecture leg
 
@@ -71,12 +71,8 @@ A verified finding that matches an entry goes under "Not flagged", with the entr
 
 Write the design verdict yourself: 2 to 4 sentences on whether the design fits the existing code and the intent, and its largest structural risk. Ground each sentence in a finding, a deviation or a design-map note.
 
-Number the findings once, as /triple-review does. Label each:
-
-- `Important`: a confirmed bug, security hole, data loss, or break at the expected load.
-- `Your call`: a confirmed problem whose fix trades off against something, such as complexity or scope.
-- `Might not matter`: a confirmed nit or small gain.
-
+Number the findings once, as /triple-review does. List every finding. The 300-word findings cap does not apply.
+Sort each into the /triple-review step 4 section it fits: Decisions, Must fix, Should fix or Nice to have. A finding that fits two sections goes in the higher one.
 Each finding gets its location, its evidence in one sentence, its consequence if left, and one fix.
 
 Report in this order:
@@ -84,11 +80,14 @@ Report in this order:
 1. Intent: two or three lines, then every deviation.
 2. Body claims: `Body claims: <v> verified, <c> contradicted, <u> unverifiable`, each contradicted claim also a finding.
 3. Design verdict.
-4. Decisions for you: open questions and findings that turn on business priorities.
-5. Findings, Important first.
-6. Not flagged, Refuted, and Could not confirm: one line each.
-7. Coverage: the gemini-review `coverage:` line and any reviewer that failed.
-8. The path `tmp/cr-<n>-architecture.md`, which holds the walkthrough, the architecture table and the design map.
+4. Decisions: open questions and findings that turn on business priorities.
+5. Must fix.
+6. Should fix.
+7. Nice to have.
+8. Not flagged, with its slug. Refuted, with the line that refutes it. Could not confirm, with where you looked.
+9. Coverage: the `capture:` path, the `coverage:` line, and any reviewer that failed.
+10. The path `tmp/cr-<n>-architecture.md`, which holds the walkthrough, the architecture table and the design map.
+11. `Verdict: Ship.` or `Verdict: fix <finding numbers> first.`
 
 End with: "Triage: post, drop with a reason, make optional, ask about any finding by number, or `author <number>: <question>`."
 Change no code.
@@ -109,7 +108,7 @@ Wait for the user. Act on each instruction by finding number:
 Someone else's PR:
 
 1. Invoke the Skill tool with skills `gh-pr-review-post` (schema and comment rules) and `github-voice` (wording of every comment and the summary).
-2. Write `tmp/cr-<n>-comments.json`. Types: Important is `issue`, Your call is `suggestion`, Might not matter and optional are `nitpick`, a question is `question`.
+2. Write `tmp/cr-<n>-comments.json`. Types: Must fix is `issue`, Should fix is `suggestion`, Nice to have and optional are `nitpick`, a Decision or question is `question`.
    Use a ```suggestion block when the fix is a few lines inside one diff hunk.
    State each comment on its merits. Never name a reviewer, model or tool.
    Research caveats meant for the user stay out of comments.
@@ -123,7 +122,7 @@ The user's own PR (`author: ... (you)`): post nothing. List the fixes for the pi
 ## 7. Log the outcomes
 
 Write `tmp/cr-<n>-outcomes.jsonl`, one line per triaged finding and per missed issue:
-`{"finding":3,"label":"Your call","category":"migration-order","claim":"...","outcome":"dropped","reason":"team convention: a bot posts reminders"}`
+`{"finding":3,"label":"Should fix","category":"migration-order","claim":"...","outcome":"dropped","reason":"team convention: a bot posts reminders"}`
 
 - `outcome`: `posted`, `optional`, `dropped`, `refuted` or `missed`. `dropped` and `optional` need a `reason`.
 - `category`: a short kebab-case slug for the kind of problem. Reuse slugs across PRs, so tuning can count them.

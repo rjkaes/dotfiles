@@ -81,5 +81,5 @@ Each finding gets one or two sentences and one fix.
 
 A finding that fits two sections goes in the higher one.
 
-Give the script's `capture:` path and its `coverage:` line. End with `Verdict: Ship.` or `Verdict: fix <n> first.`
+Give the script's `capture:` path and its `coverage:` line. End with `Verdict: Ship.` or `Verdict: fix <finding numbers> first.`
 Change no code.

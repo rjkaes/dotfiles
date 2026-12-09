@@ -131,7 +131,7 @@ Where a fix lives in another PR, check that PR is merged into the base and the c
 ## 6. Report
 
 1. Request table: `id | by | ask | status | evidence (file:line, commit, test)`, one row per ledger entry.
-2. The `/triple-review` report, numbered as it numbers findings. Mark each finding `fix range` or `pre-existing` from its merge-script tag (step 4).
+2. The `/triple-review` report, numbered as it numbers findings, without its `Verdict:` line: item 3 replaces it. Mark each finding `fix range` or `pre-existing` from its merge-script tag (step 4).
 3. End with one verdict line:
    - `Verdict: Ship.` when every request is `Resolved`, `Resolved differently` and closed, or `Answered`, and no Must fix finding remains.
    - Otherwise `Verdict: <ids and numbers> first.`, naming the open requests and the findings to fix (`R2, 3 and 5 first.`).
