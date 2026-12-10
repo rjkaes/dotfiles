@@ -103,7 +103,7 @@ Invoke the Skill tool with skill `triple-review`, args `<n>`. Follow it, with th
 - Add the focus note, if any, to each skill-leg prompt, and to the script leg as `--focus <note>`, shell-quoted.
 - Its step 3 merge command adds `--fixes tmp/rereview-<n>-fixes.md`. Each finding then carries `[fix range]` or `[pre-existing]`: git blame of its cited line against the fix commits.
   `[uncommitted]` or `[no blame]` (line past the end, file gone): place the finding by hand.
-- Its step 4 report comes after this command's request table (step 5 below). Keep its numbering and its verdict rules.
+- Its step 4 report comes after this command's request table (step 5 below). Keep its verdict rules. Its findings get section ids in place of numbers: `D` Decisions, `M` Must fix, `H` Should fix (sHould: `S` is the skeleton's source id), `N` Nice to have, numbered from 1 within the section (`M1`, `M2`, `H1`).
 
 ## 5. Check the reviewers' claims against the code
 
@@ -121,7 +121,7 @@ Check each claim and decide:
 - `Not resolved`: unchanged, or the author's reply claims a fix the code does not contain.
 - `Resolved differently`: the author took another route. Say whether it closes the failure case.
 - `Answered`: a question with an answer. Check each factual claim in the answer against the code (`file:line`); a claim the code contradicts makes it `Not resolved`.
-- `Regressed`: the fix broke something else. This also becomes a numbered finding.
+- `Regressed`: the fix broke something else. This also becomes a finding with a section id.
 
 A thread marked resolved on GitHub proves nothing. Check the code.
 A test named in a reply or the Test column must exist at HEAD and assert the reviewer's failure case: quote the assertion. A missing or non-asserting test caps the status at `Partial`.
@@ -131,11 +131,11 @@ Where a fix lives in another PR, check that PR is merged into the base and the c
 ## 6. Report
 
 1. Request table: `id | by | ask | status | evidence (file:line, commit, test)`, one row per open request. Open: any status the Ship rule in item 3 does not accept. Under the table, one line lists the closed ids: `Closed: R1, R3, R4.` With no open request, that line replaces the table.
-2. The `/triple-review` report, numbered as it numbers findings, without its `Verdict:` line: item 3 replaces it. Mark each finding `fix range` or `pre-existing` from its merge-script tag (step 4).
+2. The `/triple-review` report, with the section ids from step 4, without its `Verdict:` line: item 3 replaces it. Mark each finding `fix range` or `pre-existing` from its merge-script tag (step 4).
 3. End with one verdict line:
    - `Verdict: Ship.` when every request is `Resolved`, `Resolved differently` and closed, or `Answered`, and no Must fix finding remains.
-   - Otherwise `Verdict: <ids and numbers> first.`, naming the open requests and the findings to fix (`R2, 3 and 5 first.`).
-4. End with: "Triage: post, drop with a reason, make optional, or `author <id or number>: <question>`."
+   - Otherwise `Verdict: <ids> first.`, naming the open requests and the findings to fix (`R2, M1 and H2 first.`).
+4. End with: "Triage: post, drop with a reason, make optional, or `author <id>: <question>`."
 
 ## 7. Draft and post
 

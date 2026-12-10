@@ -71,8 +71,9 @@ A verified finding that matches an entry goes under "Not flagged", with the entr
 
 Write the design verdict yourself: 2 to 4 sentences on whether the design fits the existing code and the intent, and its largest structural risk. Ground each sentence in a finding, a deviation or a design-map note.
 
-Number the findings once, as /triple-review does. List every finding. The 300-word findings cap does not apply.
+List every finding. The 300-word findings cap does not apply.
 Sort each into the /triple-review step 4 section it fits: Decisions, Must fix, Should fix or Nice to have. A finding that fits two sections goes in the higher one.
+Give each finding a section id in place of /triple-review's number: `D` Decisions, `M` Must fix, `H` Should fix, `N` Nice to have, numbered from 1 within the section (`M1`, `M2`, `H1`). Not flagged, Refuted and Could not confirm keep the reviewer id (`g3`, `a1`).
 Each finding gets its location, its evidence in one sentence, its consequence if left, and one fix.
 
 Report in this order:
@@ -87,20 +88,20 @@ Report in this order:
 8. Not flagged, with its slug. Refuted, with the line that refutes it. Could not confirm, with where you looked.
 9. Coverage: the `capture:` path, the `coverage:` line, and any reviewer that failed.
 10. The path `tmp/cr-<n>-architecture.md`, which holds the walkthrough, the architecture table and the design map.
-11. `Verdict: Ship.` or `Verdict: fix <finding numbers> first.`
+11. `Verdict: Ship.` or `Verdict: fix <finding ids> first.`
 
-End with: "Triage: post, drop with a reason, make optional, ask about any finding by number, or `author <number>: <question>`."
+End with: "Triage: post, drop with a reason, make optional, ask about any finding by id, or `author <id>: <question>`."
 Change no code.
 
 ## 5. Triage
 
-Wait for the user. Act on each instruction by finding number:
+Wait for the user. Act on each instruction by finding id:
 
-- `post <numbers>`: draft a comment for each (step 6).
-- `optional <number>`: draft it as a nit the author may skip.
-- `drop <number>: <reason>`: leave it out. When the reason is a convention, propose a do-not-flag entry, global or repo, and add it only on a yes.
-- `ask <number>`: answer from the code with `file:line`. The finding stays open.
-- `author <number>: <question>`: draft a `question` comment to the PR author at that finding's line. The post script @-mentions the author.
+- `post <ids>`: draft a comment for each (step 6).
+- `optional <id>`: draft it as a nit the author may skip.
+- `drop <id>: <reason>`: leave it out. When the reason is a convention, propose a do-not-flag entry, global or repo, and add it only on a yes.
+- `ask <id>`: answer from the code with `file:line`. The finding stays open.
+- `author <id>: <question>`: draft a `question` comment to the PR author at that finding's line. The post script @-mentions the author.
 - An issue the user raises that the review missed: note it for the log as `missed`.
 
 ## 6. Draft and post
@@ -122,7 +123,7 @@ The user's own PR (`author: ... (you)`): post nothing. List the fixes for the pi
 ## 7. Log the outcomes
 
 Write `tmp/cr-<n>-outcomes.jsonl`, one line per triaged finding and per missed issue:
-`{"finding":3,"label":"Should fix","category":"migration-order","claim":"...","outcome":"dropped","reason":"team convention: a bot posts reminders"}`
+`{"finding":"H3","label":"Should fix","category":"migration-order","claim":"...","outcome":"dropped","reason":"team convention: a bot posts reminders"}`
 
 - `outcome`: `posted`, `optional`, `dropped`, `refuted` or `missed`. `dropped` and `optional` need a `reason`.
 - `category`: a short kebab-case slug for the kind of problem. Reuse slugs across PRs, so tuning can count them.
