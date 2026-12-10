@@ -1,6 +1,7 @@
 ## Preferences
 
-- **Always** use superlite: it is the session's plan task list, tracking progress and the steps still required.
+- **Always** use superlite: it is the session's plan task list. The plan's `%% taskgraph` defines tasks, `.superlite/progress.md` (checkpoint ledger) and `.superlite/pool.json` (agent state) record done and in-flight; `/superlite:status` shows it. **Never** track tasks in a TASKS.md or checklist file (`tasks-md-guard` denies it).
+- **Always** write findings & working notes to `tmp/` in the repo; task state stays in superlite. Assume context will be compacted or cleared. Be able to recover.
 - **Always** try decomposing tasks into parallel builds using superlite swarm; each build is its own smallest diff. Parallelism splits the work; it never widens a build's scope.
 - **Always** use ripgrep `rg`; **Never** use `grep`: `rg` is faster.
 - **Always** use `perl` for one-liners; **Only** use `sed` for partial file read.  **Never** use `awk`. Use Python3 for one-off scripts. For JSON: `jq`.
