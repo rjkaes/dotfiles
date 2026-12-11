@@ -32,6 +32,7 @@
 - Worktrees go in `$HOME/src/work/worktrees/swarm/<repo>/<name>` (`git worktree add`); never the Agent tool's `isolation: "worktree"` default location.
 - Editing `~/.claude` hooks/agents changes the live session: `shellcheck` and feed sample input first.
 - Background task: wait with Poll or Monitor; read its output file once, after exit. Re-reading a growing `.output` re-sends it each time.
+- Return `preview()` or `jq` slices, never whole outputs. Read a report or `.output` file once, then keep it in a variable.
 - Auto memory off. Knowledge lives in versioned docs, rewritten in place, staged with the change. Preferences → `~/.claude/CLAUDE.md`; repo conventions/gotchas → its `CLAUDE.md`; decisions+why → `docs/decisions/`; specs/contracts → `docs/<area>.md`, listed in repo `CLAUDE.md` with read condition.
 
 ## Specs and plans
