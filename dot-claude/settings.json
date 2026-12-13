@@ -125,7 +125,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/rjk/.claude/hooks/inject-delegate-directive.sh session"
+            "command": "/Users/rjk/.claude/hooks/inject-orchestrator-instructions.sh session"
           }
         ]
       }
@@ -146,7 +146,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/rjk/.claude/hooks/inject-delegate-directive.sh"
+            "command": "/Users/rjk/.claude/hooks/inject-orchestrator-instructions.sh"
           }
         ]
       }

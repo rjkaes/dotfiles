@@ -7,7 +7,7 @@ if [[ "$(jq -r '.agent_id // empty' <<<"$input")" != "" ]]; then
   exit 0
 fi
 
-# Per-session state, reset by inject-delegate-directive.sh on each prompt
+# Per-session state, reset by inject-orchestrator-instructions.sh on each prompt
 # and by any dispatch: how many deliverable writes the main agent has made,
 # and whether it has already been advised.
 session_id=$(jq -r '.session_id // "nosession"' <<<"$input")
