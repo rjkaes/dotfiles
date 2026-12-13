@@ -10,7 +10,7 @@
 
 - **Smallest diff**: no drive-by reformatting, renaming, reordering, helper extraction, or added error handling. If work outgrows the task, stop and suggest the rest.
 - **Boundaries & quality**: "parse, don't validate" via typed wrappers at new module/API boundaries; validate at boundaries, trust internal callers. Handle in-scope edge cases; compile and pass tests before finishing.
-- **Code hygiene**: no shortcuts, dead code, or stub placeholders (`pass`, mocked logic, unfinished `TODO`). Realistic names (no `foo`, `bar`, `temp`, `data`). CQS default (atomics, fluent APIs excepted). Stdlib over new deps unless savings are large.
+- **Code hygiene**: idiomatic for the language and the codebase's conventions; no shortcuts, dead code, or stub placeholders (`pass`, mocked logic, unfinished `TODO`). Realistic names (no `foo`, `bar`, `temp`, `data`). CQS default (atomics, fluent APIs excepted). Stdlib over new deps unless savings are large.
 - **Comments**: fewest words, above the block, explaining *why* (rule, constraint, rejected alternative). Note omitted code; `TODO` only for intentional deferred nuance.
 - **Git & commits**: conventional title <50 chars, body wrapped at 72, explaining trade-offs the diff hides; one plan step per commit. `diff.mnemonicPrefix` is on (`i/ w/ c/`, not `a/ b/`). Use `git mv` for tracked files; `git -C <path>` (not `cd`) for other repos.
 - **Staging & worktrees**: subagents share the git index unless in separate worktrees; verify `git diff --cached --stat` shows only your changes (`git commit -- <paths>` for whole files). Put worktrees in `$HOME/src/work/worktrees/swarm/<repo>/<name>` via `git worktree add`; never use the Agent tool's `isolation: "worktree"` default.
@@ -21,4 +21,5 @@
 - **Temp files**: bash temp files go in `tmp/`, not `/tmp` (`tmp-path-guard` covers only Write/Edit).
 - **Hook blocks**: hard stop (subagents too). Never bypass via encoding, alternate tools, variables, or scripts; report the block and message.
 - **Live config**: editing `~/.claude` hooks/agents affects the live session; run `shellcheck` and test with sample input first.
+- **Mid-turn agents**: omit `name` on agents you wait on mid-turn (incl. superlite swarm `fresh`); named teammates reply only after turn end, deadlocking Poll. Use SendMessage by agent ID.
 - **Background tasks & outputs**: wait with Poll/Monitor; read `.output` or reports once after exit and keep in a variable (re-reading a growing `.output` resends it). Return `preview()` or `jq` slices, never whole outputs.
