@@ -49,7 +49,7 @@ The prompt says, with `<n>` filled in:
 > Escalate: stop and report when the skeleton is missing or not JSON, or the ledger script still fails after 3 fixes.
 
 Wait for it: step 3's script reads the ledger's review commits, and exits 1 without it.
-Report the request count and the sources with no request.
+Report the request count, the sources with no request, and the script's `cr findings carried:` count.
 
 ## 3. Map the fix range
 
@@ -75,11 +75,11 @@ Invoke the Skill tool with skill `triple-review`, args `<n>`. Follow it, with th
 
 - Skip its step 1 HEAD check: the working tree is already the PR.
   Still run its step 1 script: the reviewers read its PR file, and `code-review` needs `base:`. Ignore its `head:` line.
-- Scope is `<from>..HEAD`, `<from>` from step 3's `from:` line. Earlier rounds reviewed the code before `<from>`.
-  The script leg's command ends `<n> <from>` instead of `<n>` (range mode); its `--findings-out` path keeps `<n>`. `code-review` gets `low`, scope `git diff <from> HEAD`. `ponytail:ponytail-review` gets `commits <from>..HEAD of PR #<n>`.
-- Each skill-leg prompt also says: "Review the changes in `<from>..HEAD`. Read other code only to judge those changes. Report a defect outside them only when the changes cause it."
-- Each skill-leg prompt also says: "Read `tmp/rereview-<n>-settled.md`: the requests from earlier rounds, with the author's replies. A separate check covers each one. Report one again only when the fix range changed its code and made it worse, and name its R id in `claim`."
-  The script leg adds `--settled tmp/rereview-<n>-settled.md`. In one 26-request re-review, 3 of 9 findings repeated requests the author had already answered.
+- Scope is the whole PR, `origin/<base>...HEAD`, as in `/triple-review`. Earlier rounds can miss a defect, and a fix-range-only review never reports it.
+  The legs run with `/triple-review`'s own commands and args. `<from>` from step 3's `from:` line marks the fixes since the last round.
+- Each skill-leg prompt also says: "Review the whole PR. Commits `<from>..HEAD` are the fixes since the last round: read them first. Report every defect you find, in or outside them."
+- Each skill-leg prompt also says: "Read `tmp/rereview-<n>-settled.md`: the requests from earlier rounds, with the author's replies, and the findings the reviewer dropped. A separate check covers each request. Report any you still see a defect in, and name its id (`R3`, `cr-H2`) in `claim`."
+  The script leg adds `--settled tmp/rereview-<n>-settled.md`. Step 5's script prints each finding that names an R id under that request, so a repeat adds evidence and no new row.
 - Start a fourth Agent call in the same message, the request check: `subagent_type: claude`, `model: sonnet`, `effort: medium`.
   It runs apart from the review legs, so `code-review` only reviews, and each check cites the code it rests on. The prompt says, with `<n>` filled in:
 
@@ -92,6 +92,7 @@ Invoke the Skill tool with skill `triple-review`, args `<n>`. Follow it, with th
   > - `quote`: the code at HEAD the status rests on, copied verbatim from the file, one to three lines. For `not done`, the code that still has the problem. Where the author cites a test, quote its assertion of the reviewer's failure case.
   > - `file`, `line` and `quote` are null when no code applies (a PR body edit, an issue); `note` then names the evidence.
   > - `note`: one sentence: what the code does, and whether the reviewer's failure case can still happen.
+  > - Siblings: for each `done` or `partial` change, search the repo with `rg` for the same defect elsewhere (the same call, pattern or rule). Each other place still broken makes the status `partial`: list each as `file:line` in `note`.
   >
   > Run `jq empty` on the file and rewrite it until it passes. Change no code. Post nothing to GitHub. No Agent tool.
   > No mannered prose. Answer first, short sentences, numbers and names, end on the result.
@@ -130,16 +131,19 @@ Where a fix lives in another PR, check that PR is merged into the base and the c
 
 ## 6. Report
 
-1. Request table: `id | by | ask | status | evidence (file:line, commit, test)`, one row per open request. Open: any status the Ship rule in item 3 does not accept. Under the table, one line lists the closed ids: `Closed: R1, R3, R4.` With no open request, that line replaces the table.
-2. The `/triple-review` report, with the section ids from step 4, without its `Verdict:` line: item 3 replaces it. Mark each finding `fix range` or `pre-existing` from its merge-script tag (step 4).
+List every request and every finding. The 300-word findings cap does not apply.
+
+1. Request table: `id | by | ask | status | evidence (file:line, commit, test)`, one row per request, open ones first. Open: any status the Ship rule in item 3 does not accept.
+2. The `/triple-review` report, with the section ids from step 4, without its `Verdict:` line: item 3 replaces it. Mark each finding `fix range` or `pre-existing` from its merge-script tag (step 4). Within each section, `fix range` findings come first, then `pre-existing` ones: earlier rounds missed those.
+   A finding that names a `cr-` id gets that finding's earlier outcome and reason from `settled.md`. It stays in its section, so the user can keep or change the decision.
 3. End with one verdict line:
    - `Verdict: Ship.` when every request is `Resolved`, `Resolved differently` and closed, or `Answered`, and no Must fix finding remains.
    - Otherwise `Verdict: <ids> first.`, naming the open requests and the findings to fix (`R2, M1 and H2 first.`).
-4. End with: "Triage: post, drop with a reason, make optional, or `author <id>: <question>`."
+4. End with: "Triage: post, `post all`, drop with a reason, make optional, or `author <id>: <question>`."
 
 ## 7. Draft and post
 
-Act on the user's triage. The user's own PR: post nothing, list the fixes, and apply them only on a go.
+Act on the user's triage, `post all` as /cr step 5 defines it. The user's own PR: post nothing, list the fixes, and apply them only on a go.
 
 Someone else's PR:
 

@@ -90,7 +90,7 @@ Report in this order:
 10. The path `tmp/cr-<n>-architecture.md`, which holds the walkthrough, the architecture table and the design map.
 11. `Verdict: Ship.` or `Verdict: fix <finding ids> first.`
 
-End with: "Triage: post, drop with a reason, make optional, ask about any finding by id, or `author <id>: <question>`."
+End with: "Triage: post, `post all`, drop with a reason, make optional, ask about any finding by id, or `author <id>: <question>`."
 Change no code.
 
 ## 5. Triage
@@ -98,6 +98,7 @@ Change no code.
 Wait for the user. Act on each instruction by finding id:
 
 - `post <ids>`: draft a comment for each (step 6).
+- `post all`: post every Decision, Must fix and Should fix finding, and every Nice to have as `optional`. The author then fixes them in one round. Items the user names with `drop` in the same message stay out.
 - `optional <id>`: draft it as a nit the author may skip.
 - `drop <id>: <reason>`: leave it out. When the reason is a convention, propose a do-not-flag entry, global or repo, and add it only on a yes.
 - `ask <id>`: answer from the code with `file:line`. The finding stays open.

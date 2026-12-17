@@ -127,9 +127,9 @@ noise() {
 # Budgets from SKILL.md: Gemini pages files it must read itself, so inline
 # up to 300 KB of files and 200 KB of diff; past that, name the paths. A file
 # too big for what is left goes in as a path; smaller later files still fit.
-inlined=() not_inlined=() noise_count=0 budget=300000
+inlined=() not_inlined=() noise_files=() budget=300000
 for f in "${files[@]}"; do
-  noise "$f" && { noise_count=$((noise_count + 1)); continue; }
+  noise "$f" && { noise_files+=("$f"); continue; }
   size=$(wc -c <"$f")
   if ((size <= budget)); then
     inlined+=("$f")
@@ -161,7 +161,7 @@ Rules (mandatory):
 
 EOF
   [[ -z $focus ]] || printf 'Reviewer focus: %s\n\n' "$focus"
-  [[ -z $settled ]] || printf 'Settled in earlier review rounds: the author fixed or answered each, and a separate check covers them. Report one again only when this diff changed its code and made it worse, and name its id in the claim.\n\n%s\n\n' "$settled"
+  [[ -z $settled ]] || printf 'Settled in earlier review rounds: requests the author fixed or answered, and findings the reviewer dropped. A separate check covers each request. Report any you still see a defect in, and name its id in the claim.\n\n%s\n\n' "$settled"
   printf 'Deliverable: one JSON object and nothing else: no code fence, no prose. List findings most-severe first (%s). Keys come in this order, so evidence precedes every conclusion (rule 2) and the overall verdict comes last:\n' "$nit_rule"
   cat <<'EOF'
 
@@ -241,9 +241,10 @@ fi
 # Files Gemini got only as paths may be unread: the caller reports them.
 diff_how=inline
 ((diff_bytes <= 200000)) || diff_how='path only, Gemini must read it'
-printf 'coverage: diff %s (%s bytes); files inlined %d, path only %d%s, skipped as noise %d\n' \
+printf 'coverage: diff %s (%s bytes); files inlined %d, path only %d%s, skipped as noise %d%s\n' \
   "$diff_how" "$((diff_bytes))" "${#inlined[@]}" "${#not_inlined[@]}" \
-  "$( ((${#not_inlined[@]})) && printf ' (%s)' "${not_inlined[*]}")" "$noise_count"
+  "$( ((${#not_inlined[@]})) && printf ' (%s)' "${not_inlined[*]}")" "${#noise_files[@]}" \
+  "$( ((${#noise_files[@]})) && printf ' (%s)' "${noise_files[*]}")"
 [[ $mode != pr ]] || ((checked_out)) || echo 'coverage: no files inlined: HEAD is not the PR head'
 printf 'capture: %s\njson: %s\nfindings: %s\nsession: %s\n' "$capture" "$json" "$(jq '.findings | length' "$json")" "${session:-none}"
 [[ -z $findings_out ]] || printf 'findings-out: %s\n' "$findings_out"

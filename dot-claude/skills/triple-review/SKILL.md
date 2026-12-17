@@ -1,6 +1,6 @@
 ---
 name: triple-review
-description: Run /gemini-review, /code-review low and /ponytail:ponytail-review on one PR, then report one verified list
+description: Run /gemini-review, /code-review medium and /ponytail:ponytail-review on one PR, then report one verified list
 argument-hint: <pr-number>
 ---
 
@@ -26,7 +26,7 @@ Start all three in one message. The script that starts the Agent calls returns n
   A non-zero exit: report its stderr and go on with the other two reviewers.
 - Skill legs: two Agent calls, `subagent_type: claude`, `model: sonnet`, `effort: medium`. Each prompt names one skill for the sub-agent to invoke with the Skill tool:
   Medium fixes each leg's thinking level here; without it a leg runs at its default level. Step 3 checks every finding against the code, so a leg's false positives cost little. Raise it to high when `/cr tune` shows the reviews missing bugs.
-  - `code-review` with args `low`. Scope: `git diff origin/<base>...HEAD` for PR #$ARGUMENTS, `<base>` from step 1.
+  - `code-review` with args `medium`, so it also checks CLAUDE.md rules. Scope: `git diff origin/<base>...HEAD` for PR #$ARGUMENTS, `<base>` from step 1.
   - `ponytail:ponytail-review` with args `PR #$ARGUMENTS`.
 
 Each skill-leg prompt also says:

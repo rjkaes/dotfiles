@@ -40,8 +40,8 @@ jq -n --slurpfile sk "$skeleton" --slurpfile asks "$asks" '
 ' >"$requests.tmp"
 mv "$requests.tmp" "$requests"
 
-# The review legs read this so they do not report a settled request again as
-# a new finding; it carries only the ask and the reply, not the threads.
+# The review legs read this and name a request's id when they report it
+# again; it carries only the ask and the reply, not the threads.
 settled=tmp/rereview-$n-settled.md
 jq -r '
   def flat: tostring | gsub("\\s+"; " ");
@@ -49,9 +49,24 @@ jq -r '
   (.[] | "- \(.id) \(.kind)\(if .file then ", \(.file):\(.line // "?")" else "" end): \(.ask | flat) | reply: \(.author_reply // "none" | flat)")
 ' "$requests" >"$settled"
 
+# Findings the reviewer dropped or refuted in /cr: a leg that finds one again
+# names its cr- id, and the report shows the earlier decision.
+outcomes=tmp/cr-$n-outcomes.jsonl
+carried=0
+if [[ -s $outcomes ]]; then
+  carried=$(jq -s '[.[] | select(.outcome | IN("dropped", "refuted"))] | length' "$outcomes")
+  jq -rs '
+    def flat: tostring | gsub("\\s+"; " ");
+    [.[] | select(.outcome | IN("dropped", "refuted"))] | select(length > 0)
+    | "", "# Findings dropped in /cr", "",
+      (.[] | "- cr-\(.finding // "?") \(.outcome): \(.claim | flat) | reason: \(.reason // "none" | flat)")
+  ' "$outcomes" >>"$settled"
+fi
+
 jq -r --slurpfile sk "$skeleton" --arg path "$requests" '
   ([$sk[0] | (.threads, .reviews, .conversation)[] | .src] - [.[].src]) as $skipped
   | "\($path): \(length) requests (\(map(select(.kind == "change")) | length) change, \(map(select(.kind == "question")) | length) question)",
     "sources with no request: \(if $skipped == [] then "none" else $skipped | join(",") end)"
 ' "$requests"
 echo "settled: $settled"
+echo "cr findings carried: $carried"
