@@ -21,11 +21,14 @@ Invoke the Skill tool with skill `triple-review`, args `<n>`. Follow its steps 1
   It writes `tmp/cr-<n>-context.md`: ticket ids, deferred ticket ids, size by directory, dependency and migration changes, the repo's decision and spec docs, and the changed files. It prints a 4-line summary. Read only the summary.
   `author: ... (you)` means this is the user's own PR: step 6 changes.
   `tickets: none`: ask the user for the ClickUp task, or go on without one and say so under Intent.
+  Then run `~/.claude/skills/rereview/rereview-skeleton.sh <n>`. Any thread or review in its count line means earlier review rounds, whose fixes the author or the PR steward bot may have pushed: step 2 builds their request ledger.
 - Step 2: start a fourth Agent call in the same message, `subagent_type: claude`, `model: sonnet`, `effort: medium`, with the prompt under "Architecture leg" below.
   The leg mostly reads and cites code. Step 3 verifies its deviations and design notes, so medium effort is enough.
+- Step 2, earlier review rounds only: start a fifth Agent call in the same message with /rereview step 2's ledger prompt (`~/.claude/skills/rereview/SKILL.md`), `<n>` filled in. Wait for it with the legs.
 - Step 3: run the merge script with `--architecture`, so findings `a1`, `a2`, ... join the listing.
   Read `tmp/cr-<n>-architecture.md` whole: it is the report's first half, and verification needs it.
   Verify its Intent deviations and Design map notes like findings; most also arrive as `a` findings.
+  With a ledger: for each verified finding, look in `tmp/rereview-<n>-requests.json` for a request on the same defect. A match gets `repeats R<k>` with the request's `url` and `author_reply`. The finding holds at HEAD, so a reply claiming its fix (the author's, or one starting `steward:`) is contradicted: say so.
 - Skip its step 4. Step 4 below uses its sections and verdict rule and adds the intent and design sections.
 
 ### Architecture leg
@@ -80,15 +83,16 @@ Report in this order:
 
 1. Intent: two or three lines, then every deviation.
 2. Body claims: `Body claims: <v> verified, <c> contradicted, <u> unverifiable`, each contradicted claim also a finding.
-3. Design verdict.
-4. Decisions: open questions and findings that turn on business priorities.
-5. Must fix.
-6. Should fix.
-7. Nice to have.
-8. Not flagged, with its slug. Refuted, with the line that refutes it. Could not confirm, with where you looked.
-9. Coverage: the `capture:` path, the `coverage:` line, and any reviewer that failed.
-10. The path `tmp/cr-<n>-architecture.md`, which holds the walkthrough, the architecture table and the design map.
-11. `Verdict: Ship.` or `Verdict: fix <finding ids> first.`
+3. Earlier requests, with a ledger: each finding that repeats an R id, with the request's reply, and `fix claimed, still at HEAD` when the reply claims a fix. Requests no finding repeats go unchecked here: /rereview checks each against the code.
+4. Design verdict.
+5. Decisions: open questions and findings that turn on business priorities.
+6. Must fix.
+7. Should fix.
+8. Nice to have.
+9. Not flagged, with its slug. Refuted, with the line that refutes it. Could not confirm, with where you looked.
+10. Coverage: the `capture:` path, the `coverage:` line, and any reviewer that failed.
+11. The path `tmp/cr-<n>-architecture.md`, which holds the walkthrough, the architecture table and the design map.
+12. `Verdict: Ship.` or `Verdict: fix <finding ids> first.`
 
 End with: "Triage: post, `post all`, drop with a reason, make optional, ask about any finding by id, or `author <id>: <question>`."
 Change no code.
@@ -112,6 +116,7 @@ Someone else's PR:
 1. Invoke the Skill tool with skills `gh-pr-review-post` (schema and comment rules) and `github-voice` (wording of every comment and the summary).
 2. Write `tmp/cr-<n>-comments.json`. Types: Must fix is `issue`, Should fix is `suggestion`, Nice to have and optional are `nitpick`, a Decision or question is `question`.
    Use a ```suggestion block when the fix is a few lines inside one diff hunk.
+   A finding that repeats `R<k>`: `detail` opens with a link to that request's thread (`url`), so the author sees it is still open.
    State each comment on its merits. Never name a reviewer, model or tool.
    Research caveats meant for the user stay out of comments.
 3. Show each draft's description and detail. Apply the user's edits, then log the general ones as `github-voice` Corrections say.

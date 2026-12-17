@@ -19,13 +19,15 @@ requests=tmp/rereview-$n-requests.json
 # Errors name the asks line at fault so the model fixes one line, not all.
 jq -n --slurpfile sk "$skeleton" --slurpfile asks "$asks" '
   ($sk[0] | [
-      (.threads[] | {src, by, url, file, line, reviewed_at, thread_resolved}),
-      (.reviews[] | {src, by, url, file: null, line: null, reviewed_at, thread_resolved: null}),
-      (.conversation[] | {src, by, url, file: null, line: null, reviewed_at: null, thread_resolved: null})
+      (.threads[] | {src, by, role: "reviewer", url, file, line, reviewed_at, thread_resolved}),
+      (.reviews[] | {src, by, role: "reviewer", url, file: null, line: null, reviewed_at, thread_resolved: null}),
+      (.conversation[] | {src, by, role, url, file: null, line: null, reviewed_at: null, thread_resolved: null})
     ] | map({key: .src, value: .}) | from_entries) as $sources
   | [$asks | to_entries[] | .key as $i | .value
       | if type != "object" then error("asks line \($i + 1): not an object")
         elif ($sources[.src?] == null) then error("asks line \($i + 1): unknown src \(.src)")
+        elif ($sources[.src].role != "reviewer") then
+          error("asks line \($i + 1): src \(.src) is a \($sources[.src].role) comment; requests come from reviewers")
         elif (.kind | IN("change", "question") | not) then error("asks line \($i + 1): kind must be change or question")
         elif ((.ask | type) != "string" or .ask == "") then error("asks line \($i + 1): ask must be a non-empty string")
         elif ((.reply | type) | IN("string", "null") | not) then error("asks line \($i + 1): reply must be a string or null")
@@ -64,7 +66,8 @@ if [[ -s $outcomes ]]; then
 fi
 
 jq -r --slurpfile sk "$skeleton" --arg path "$requests" '
-  ([$sk[0] | (.threads, .reviews, .conversation)[] | .src] - [.[].src]) as $skipped
+  # Author and steward comments never hold requests, so only reviewer sources count.
+  ([$sk[0] | (.threads, .reviews)[], (.conversation[] | select(.role == "reviewer")) | .src] - [.[].src]) as $skipped
   | "\($path): \(length) requests (\(map(select(.kind == "change")) | length) change, \(map(select(.kind == "question")) | length) question)",
     "sources with no request: \(if $skipped == [] then "none" else $skipped | join(",") end)"
 ' "$requests"

@@ -2,6 +2,9 @@
 # Builds tmp/rereview-<n>-skeleton.json for /rereview step 2: every review
 # thread, review and PR comment, each with a source id S<k>, trimmed so the model reads
 # the requests without bot boilerplate. Run from the PR's repo root.
+# Each comment's role is reviewer, author or steward. The Claude PR Steward
+# bot pushes fixes and replies for the author, so its comments are replies,
+# never requests; the same bot's code reviews lack its marker and stay reviewer.
 # GraphQL and jq programs below use $ variables of their own, not shell ones.
 # shellcheck disable=SC2016
 set -euo pipefail
@@ -30,7 +33,7 @@ query($owner: String!, $repo: String!, $n: Int!, $endCursor: String) {
         nodes {
           isResolved isOutdated path line originalLine
           comments(first: 50) { totalCount nodes {
-            author { login } createdAt url body commit { oid } originalCommit { oid }
+            author { __typename login } createdAt url body commit { oid } originalCommit { oid }
           } }
         }
       }
@@ -44,7 +47,7 @@ query($owner: String!, $repo: String!, $n: Int!, $endCursor: String) {
       author { login } headRefOid baseRefName
       reviews(first: 100, after: $endCursor) {
         pageInfo { hasNextPage endCursor }
-        nodes { author { login } state submittedAt url commit { oid } body }
+        nodes { author { __typename login } state submittedAt url commit { oid } body }
       }
     }
   }
@@ -69,18 +72,25 @@ jq --slurpfile conv "$conversation" '
 def trim_body:
   (. // "") | gsub("<!--[\\s\\S]*?-->"; "")
   | if length > 4000 then .[0:4000] + "\n[cut at 4000 of \(length) chars; full text at url]" else . end;
+# Every steward comment has a footer linking #pr-steward; trim_body strips its HTML marker.
+def role($a; $login; $bot; $raw):
+  if $bot and (($raw // "") | test("pr-steward")) then "steward"
+  elif $login == $a then "author" else "reviewer" end;
 .data.repository.pullRequest as $pr | $pr.author.login as $a | {
   author: $a, head: $pr.headRefOid, base: $pr.baseRefName,
   threads: [$pr.reviewThreads.nodes[]
-    | (.comments.nodes | map(select(.author.login != $a))) as $rev
+    | (.comments.nodes | map(. + {role: role($a; .author.login; .author.__typename == "Bot"; .body)})) as $all
+    | ($all | map(select(.role == "reviewer"))) as $rev
     | select($rev | length > 0)
     | {by: $rev[0].author.login, url: $rev[0].url, file: .path, line: (.line // .originalLine),
        reviewed_at: $rev[0].originalCommit.oid, thread_resolved: .isResolved, outdated: .isOutdated,
-       comments: [.comments.nodes[] | {by: .author.login, at: .createdAt, body: (.body | trim_body)}]}],
-  reviews: [$pr.reviews.nodes[] | select(.author.login != $a and (.body | length) > 0)
+       comments: [$all[] | {by: .author.login, role, at: .createdAt, body: (.body | trim_body)}]}],
+  reviews: [$pr.reviews.nodes[]
+    | select(role($a; .author.login; .author.__typename == "Bot"; .body) == "reviewer" and (.body | length) > 0)
     | {by: .author.login, url, state, reviewed_at: .commit.oid, body: (.body | trim_body)}],
   conversation: [($conv | add // [])[]
-    | {by: .user.login, url: .html_url, at: .created_at, body: (.body | trim_body)}]
+    | {by: .user.login, role: role($a; .user.login; .user.type == "Bot"; .body),
+       url: .html_url, at: .created_at, body: (.body | trim_body)}]
 }
 # S ids, in skeleton order, let the model name a source without copying it.
 | (.threads | length) as $t | (.reviews | length) as $r
@@ -90,4 +100,4 @@ def trim_body:
 ' "$raw" >"$skeleton"
 
 jq -r --arg path "$skeleton" \
-  '"\($path): \(.threads | length) threads, \(.reviews | length) reviews, \(.conversation | length) comments"' "$skeleton"
+  '"\($path): \(.threads | length) threads, \(.reviews | length) reviews, \(.conversation | length) comments, \([.threads[].comments[], .conversation[] | select(.role == "steward")] | length) steward"' "$skeleton"
