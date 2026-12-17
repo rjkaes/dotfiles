@@ -8,7 +8,7 @@
 # is structural, so prose edits to the skill do not break the check.
 # Rejected: an advisory hook (its context lands after the first post has gone
 # out), and a hard block until loaded (a subagent without the Skill tool could
-# never post). Same ask-once shape as docs-gate. Fails open: no command, no
+# never post). Fails open: no command, no
 # session id, or an unreadable state dir.
 # Heuristic, not a shell parse: newlines become spaces so heredoc bodies
 # (PR text) cannot start a match, and a `gh api` call is cut at the next

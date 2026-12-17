@@ -13,9 +13,10 @@ export GIT_CEILING_DIRECTORIES
 fail=0
 n=0
 
-check() { # name, expected (deny|none), actual output
-  if [ "$2" = deny ]; then
-    printf '%s' "$3" | /opt/homebrew/bin/jq -e '.hookSpecificOutput.permissionDecision=="deny"' >/dev/null 2>&1 && r=PASS || r=FAIL
+check() { # name, expected (advise|none), actual output
+  if [ "$2" = advise ]; then
+    printf '%s' "$3" | /opt/homebrew/bin/jq -e '.hookSpecificOutput | has("permissionDecision") | not' >/dev/null 2>&1 &&
+      printf '%s' "$3" | /opt/homebrew/bin/jq -e '.hookSpecificOutput.additionalContext | startswith("docs-gate")' >/dev/null 2>&1 && r=PASS || r=FAIL
   else
     [ -z "$3" ] && r=PASS || r=FAIL
   fi
@@ -47,11 +48,11 @@ check a none "$(run "$repo" 'git status')"
 newrepo
 echo 'x = 2' >"$repo/src/app.py"; git -C "$repo" add src/app.py
 out=$(run "$repo" 'git commit -m "fix rounding"')
-check b-first deny "$out"
-check k-json deny "$out"
+check b-first advise "$out"
+check k-json advise "$out"
 check b-retry none "$(run "$repo" 'git commit -m "fix rounding"')"
 echo 'y = 1' >"$repo/src/extra.py"; git -C "$repo" add src/extra.py
-check j-key-changed deny "$(run "$repo" 'git commit -m "fix rounding"')"
+check j-key-changed advise "$(run "$repo" 'git commit -m "fix rounding"')"
 
 newrepo
 echo 'x = 2' >"$repo/src/app.py"; echo more >>"$repo/README.md"
@@ -64,7 +65,7 @@ check d none "$(run "$repo" 'git commit -am x')"
 
 newrepo
 echo 'n = 1' >"$repo/src/new_invoice.py"
-check e deny "$(run "$repo" 'git add src/new_invoice.py && git commit -m x')"
+check e advise "$(run "$repo" 'git add src/new_invoice.py && git commit -m x')"
 
 newrepo
 mkdir "$repo/docs"; echo '# d' >"$repo/docs/design.md"; echo 'n = 1' >"$repo/src/new_invoice.py"
@@ -73,11 +74,11 @@ check f none "$(run "$repo" 'git add docs/design.md src/new_invoice.py && git co
 newrepo
 echo 'x = 2' >"$repo/src/app.py"; git -C "$repo" add src/app.py
 mkdir "$root/plain"
-check g deny "$(run "$root/plain" "git -C \"$repo\" commit -m x")"
+check g advise "$(run "$root/plain" "git -C \"$repo\" commit -m x")"
 
 newrepo
 echo 'x = 2' >"$repo/src/app.py"
-check h deny "$(run "$repo" 'git commit -m x -- src/app.py')"
+check h advise "$(run "$repo" 'git commit -m x -- src/app.py')"
 
 check i none "$(run "$root/plain" 'git commit -m x')"
 

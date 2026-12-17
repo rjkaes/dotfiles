@@ -1,18 +1,20 @@
 #!/opt/homebrew/bin/dash
 
-# Ask once, at commit time, whether a code-only commit should also update
-# docs. One moment of reflection, not a hard block: the first attempt for a
-# given pending file set is denied, an identical retry passes. The key is a
-# hash of the sorted file set, stored in <git-dir>/docs-gate (per worktree), so
-# staging anything new re-arms the gate.
+# Advise once, at commit time, that a code-only commit may need docs too.
+# Never blocks: the commit runs, and the advice reaches the agent with its
+# result, so docs land via amend or a follow-up commit. Advice fires once per
+# pending file set; the key is a hash of the sorted set, stored in
+# <git-dir>/docs-gate (per worktree), so a retried commit stays quiet and
+# staging anything new re-arms it.
 #
 # PreToolUse fires before the command runs, so `git add` earlier in the same
 # command has not happened yet. The pending set is therefore: staged files,
 # tracked changes vs HEAD (covers -a and `-- paths`), and untracked files named
 # in the command (or all of them for `git add -A|--all|.`). Substring match on
 # the path or an ancestor dir is a heuristic, not a shell parse.
-# Rejected: git pre-commit hooks (they fire for the user's own commits too)
-# and a Stop hook (too late to fold docs into the commit).
+# Rejected: git pre-commit hooks (they fire for the user's own commits too),
+# a Stop hook (too late to fold docs into the commit), and a deny on first
+# attempt (blocked commits the agent had already judged doc-free).
 # Fails open: no repo, no HEAD (initial commit), or no commit in the command.
 
 export LC_ALL=C
@@ -72,4 +74,4 @@ state=$($git rev-parse --absolute-git-dir)/docs-gate
 [ "$(cat "$state" 2>/dev/null)" = "$key" ] && exit 0
 printf '%s\n' "$key" >"$state"
 
-exec $jq -nc '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:"docs-gate: code changed, no docs (*.md, docs/). If a decision, contract, constraint, or gotcha changed, stage an in-place update to its owning doc. Test each line: would it help a reader who never saw this issue? State the rule as it holds now, plus why. Ticket IDs, dates, the bug story, and \"fixed X\" belong in the commit message. Otherwise re-run the same commit; an unchanged file set passes."}}'
+exec $jq -nc '{hookSpecificOutput:{hookEventName:"PreToolUse",additionalContext:"docs-gate (advice, commit not blocked): code changed, no docs (*.md, docs/). Make sure any docs this change needs are added too: if a decision, contract, constraint, or gotcha changed, update its owning doc in place and amend this commit (or commit it next). Test each line: would it help a reader who never saw this issue? State the rule as it holds now, plus why. Ticket IDs, dates, the bug story, and \"fixed X\" belong in the commit message. If no doc is affected, do nothing."}}'
