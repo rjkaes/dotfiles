@@ -1,22 +1,13 @@
----
-name: rereview
-description: Re-review a PR after fixes. Checks each requested change was made correctly, then runs /triple-review for new issues
-argument-hint: <pr-number> [focus note]
----
+# /cr re-review mode
 
-Re-review PR #$ARGUMENTS after the author's fixes.
+SKILL.md step 1 sends PR #<n> here when you already reviewed it. Follow steps 2 to 7.
 Two questions: was each requested change made correctly, and did the fixes add new issues?
 Change no code. Post to GitHub only in step 7, after the user picks an action.
-
-## 1. Parse the arguments
-
-- The first word of `$ARGUMENTS` is the PR number, `<n>` below. The rest is an optional focus note.
-- `<n>` missing or not a number: ask for it once and stop.
-- Pass only `<n>` to commands and file names. Extra words break `/triple-review`'s file paths.
+Pass only `<n>` to commands and file names. Extra words break `/triple-review`'s file paths.
 
 ## 2. Build the request ledger
 
-Run `~/.claude/skills/rereview/rereview-skeleton.sh <n>` from the repo root.
+Run `~/.claude/skills/cr/rereview-skeleton.sh <n>` from the repo root.
 It saves the review threads, reviews and PR conversation to `tmp/rereview-<n>-raw.json` and `tmp/rereview-<n>-conversation.json`, writes `tmp/rereview-<n>-skeleton.json` from them, and prints its counts.
 
 A sub-agent turns the skeleton into the ledger. The skeleton holds every comment in full (48 KB on a 19-thread PR), and later steps need only the ledger.
@@ -40,7 +31,7 @@ The prompt says, with `<n>` filled in:
 >
 > Requests come from every reviewer except the PR author and the steward, other bots included. The ledger script rejects a `src` whose role is not `reviewer`. Skip approvals with an empty body, and comments with no request (thanks, +1).
 >
-> Then run `~/.claude/skills/rereview/rereview-ledger.sh <n>`. It writes `tmp/rereview-<n>-requests.json`, numbering the requests R1, R2, ... An error names the bad asks line: fix that line and rerun. It prints the sources with no request: check each for a missed request, add any, and rerun.
+> Then run `~/.claude/skills/cr/rereview-ledger.sh <n>`. It writes `tmp/rereview-<n>-requests.json`, numbering the requests R1, R2, ... An error names the bad asks line: fix that line and rerun. It prints the sources with no request: check each for a missed request, add any, and rerun.
 >
 > Change no code. Post nothing to GitHub. No Agent tool.
 > No mannered prose. Answer first, short sentences, numbers and names, end on the result.
@@ -57,7 +48,7 @@ The working tree is already a checkout of the PR. Run no `gh pr checkout`.
 The steward pushes while you review: on the script's `is not PR head` error, pull the new head and rerun from step 2.
 Its merges of the base are merge commits: the fix range drops them, and step 4's whole-PR scope still reviews their conflict resolutions.
 
-Run `~/.claude/skills/rereview/rereview-fixes.sh <n>`. It prints only a summary: `from:`, the fix commit and file counts, and two paths.
+Run `~/.claude/skills/cr/rereview-fixes.sh <n>`. It prints only a summary: `from:`, the fix commit and file counts, and two paths.
 The summary is all step 4 needs. Open neither file, and run no `git merge-base` or range-diff search, to confirm `from:`.
 
 - It fetches each `reviewed_at` commit, since a force-push may have dropped it, and runs `git range-diff` against it.
@@ -111,7 +102,7 @@ Invoke the Skill tool with skill `triple-review`, args `<n>`. Follow it, with th
 ## 5. Check the reviewers' claims against the code
 
 Open no code until the three reviewers and the request check have returned. Their results do not settle a request.
-Run `~/.claude/skills/rereview/rereview-check.sh <n>`. For every ledger entry it prints the ask, the author's reply, its `requests-check.json` entry, every finding whose `claim` names its `id`, and the code around the checked line (else the review-time line).
+Run `~/.claude/skills/cr/rereview-check.sh <n>`. For every ledger entry it prints the ask, the author's reply, its `requests-check.json` entry, every finding whose `claim` names its `id`, and the code around the checked line (else the review-time line).
 Each check's `quote` is found in its file first: `[moved from N]` (the window shows where the quote is), `[quote not found]` (the evidence is not at HEAD: check that request from the code), `[no quote]`.
 Paths print once under `files:`, and rows cite them as `F1`. A window skips lines an earlier request's window printed.
 A `done` check whose quote is at its cited line prints only the quoted lines: the check already read the code there. Every other check prints the full window.
@@ -146,7 +137,7 @@ List every request and every finding. The 300-word findings cap does not apply.
 
 ## 7. Draft and post
 
-Act on the user's triage, `post all` as /cr step 5 defines it. The user's own PR: post nothing, list the fixes, and apply them only on a go.
+Act on the user's triage, `post all` as SKILL.md step 5 defines it. The user's own PR: post nothing, list the fixes, and apply them only on a go.
 
 Someone else's PR:
 
@@ -154,5 +145,5 @@ Someone else's PR:
 2. Write `tmp/rereview-<n>-comments.json`:
    - `Not resolved`, `Partial` or `Regressed` request: `todo` (`issue` for security, correctness or data loss), at the HEAD file and line from its check. `detail` opens with a link to the original thread (its `url` in `tmp/rereview-<n>-requests.json`), then gives what is still missing in that skill's `detail` order.
    - A question with no reply, an `Answered` the code contradicts, or an `author` triage: `question`. The post script @-mentions the author.
-   - New findings: /cr step 6's type mapping.
-3. Follow /cr step 6 items 3 to 5, with `tmp/rereview-<n>-summary.md` as the summary file.
+   - New findings: SKILL.md step 6's type mapping.
+3. Follow SKILL.md step 6 items 3 to 5, with `tmp/rereview-<n>-summary.md` as the summary file.

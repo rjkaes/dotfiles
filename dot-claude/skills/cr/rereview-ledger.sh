@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds tmp/rereview-<n>-requests.json for /rereview step 2. The model
+# Builds tmp/rereview-<n>-requests.json for /cr re-review step 2. The model
 # writes only the judgment, one JSON line per request in
 # tmp/rereview-<n>-asks.jsonl: {"src":"S3","kind":"change","ask":"...","reply":"..."}.
 # Every other field is copied here from the skeleton, so the model never

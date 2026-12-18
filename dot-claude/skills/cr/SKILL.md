@@ -1,17 +1,23 @@
 ---
 name: cr
-description: Code review of a PR in the reviewer's hands. Gathers intent from its ClickUp ticket and the repo's decision docs, maps how it works and its architecture, runs /triple-review for verified findings, then drafts and posts only the comments the user picks
-argument-hint: <pr-number> | tune [days]
+description: Code review of a PR in the reviewer's hands. A first review gathers intent from its ClickUp ticket and the repo's decision docs, maps how it works and its architecture, and runs /triple-review for verified findings. After the user's own earlier review it re-reviews, checking each requested change was made correctly, then runs /triple-review for new issues. Drafts and posts only the comments the user picks
+argument-hint: <pr-number> [focus note] | tune [days]
 ---
 
 Review PR #$ARGUMENTS so the user keeps the judgment and the mental model.
 The agents extract facts: intent, how the change works, what architecture it touches, and defects.
 The user decides what matters, what gets said, and the review action.
 
-## 1. Parse the arguments
+## 1. Parse the arguments and pick the mode
 
 - `tune`, optionally followed by a number of days: go to "Tune" at the end.
-- Otherwise the first word is the PR number, `<n>` below. Missing or not a number: ask for it once and stop.
+- Otherwise the first word is the PR number, `<n>` below. The rest is an optional focus note. Missing or not a number: ask for it once and stop.
+- Pass only `<n>` to commands and file names. Extra words break `/triple-review`'s file paths.
+- Count the user's submitted reviews on the PR, from the repo root:
+  `gh pr view <n> --json reviews -q "[.reviews[] | select(.author.login == \"$(gh api user -q .login)\" and .state != \"PENDING\")] | length"`
+  - `0`: first review. Follow steps 2 to 7 below.
+  - Above `0`: re-review. Read `~/.claude/skills/cr/rereview.md` and follow its steps 2 to 7 in place of these.
+  Say which mode runs in one line.
 
 ## 2. Run /triple-review with a fourth leg
 
@@ -21,14 +27,15 @@ Invoke the Skill tool with skill `triple-review`, args `<n>`. Follow its steps 1
   It writes `tmp/cr-<n>-context.md`: ticket ids, deferred ticket ids, size by directory, dependency and migration changes, the repo's decision and spec docs, and the changed files. It prints a 4-line summary. Read only the summary.
   `author: ... (you)` means this is the user's own PR: step 6 changes.
   `tickets: none`: ask the user for the ClickUp task, or go on without one and say so under Intent.
-  Then run `~/.claude/skills/rereview/rereview-skeleton.sh <n>`. Any thread or review in its count line means earlier review rounds, whose fixes the author or the PR steward bot may have pushed: step 2 builds their request ledger.
+  Then run `~/.claude/skills/cr/rereview-skeleton.sh <n>`. Any thread or review in its count line means earlier review rounds, whose fixes the author or the PR steward bot may have pushed: step 2 builds their request ledger.
 - Step 2: start a fourth Agent call in the same message, `subagent_type: claude`, `model: sonnet`, `effort: medium`, with the prompt under "Architecture leg" below.
   The leg mostly reads and cites code. Step 3 verifies its deviations and design notes, so medium effort is enough.
-- Step 2, earlier review rounds only: start a fifth Agent call in the same message with /rereview step 2's ledger prompt (`~/.claude/skills/rereview/SKILL.md`), `<n>` filled in. Wait for it with the legs.
+- Step 2, earlier review rounds only: start a fifth Agent call in the same message with re-review step 2's ledger prompt (`~/.claude/skills/cr/rereview.md`), `<n>` filled in. Wait for it with the legs.
 - Step 3: run the merge script with `--architecture`, so findings `a1`, `a2`, ... join the listing.
   Read `tmp/cr-<n>-architecture.md` whole: it is the report's first half, and verification needs it.
   Verify its Intent deviations and Design map notes like findings; most also arrive as `a` findings.
   With a ledger: for each verified finding, look in `tmp/rereview-<n>-requests.json` for a request on the same defect. A match gets `repeats R<k>` with the request's `url` and `author_reply`. The finding holds at HEAD, so a reply claiming its fix (the author's, or one starting `steward:`) is contradicted: say so.
+- Add the focus note, if any, to each skill-leg prompt and the architecture leg, and to the script leg as `--focus <note>`, shell-quoted.
 - Skip its step 4. Step 4 below uses its sections and verdict rule and adds the intent and design sections.
 
 ### Architecture leg
@@ -83,7 +90,7 @@ Report in this order:
 
 1. Intent: two or three lines, then every deviation.
 2. Body claims: `Body claims: <v> verified, <c> contradicted, <u> unverifiable`, each contradicted claim also a finding.
-3. Earlier requests, with a ledger: each finding that repeats an R id, with the request's reply, and `fix claimed, still at HEAD` when the reply claims a fix. Requests no finding repeats go unchecked here: /rereview checks each against the code.
+3. Earlier requests, with a ledger: each finding that repeats an R id, with the request's reply, and `fix claimed, still at HEAD` when the reply claims a fix. Requests no finding repeats go unchecked here: the next /cr run, in re-review mode, checks each against the code.
 4. Design verdict.
 5. Decisions: open questions and findings that turn on business priorities.
 6. Must fix.

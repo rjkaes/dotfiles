@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Maps /rereview step 3's fix range: the commits added or changed since each
+# Maps /cr re-review step 3's fix range: the commits added or changed since each
 # review, by git range-diff against the reviewed commit. Writes the
 # range-diff to tmp/rereview-<n>-rangediff.txt and the range to
 # tmp/rereview-<n>-fixes.md; prints only a summary, so neither file has to

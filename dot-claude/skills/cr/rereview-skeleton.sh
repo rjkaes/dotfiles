@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds tmp/rereview-<n>-skeleton.json for /rereview step 2: every review
+# Builds tmp/rereview-<n>-skeleton.json for /cr re-review step 2: every review
 # thread, review and PR comment, each with a source id S<k>, trimmed so the model reads
 # the requests without bot boilerplate. Run from the PR's repo root.
 # Each comment's role is reviewer, author or steward. The Claude PR Steward

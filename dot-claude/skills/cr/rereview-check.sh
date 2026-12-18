@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prints /rereview step 5's evidence for each request: the ask, the author's
+# Prints /cr re-review step 5's evidence for each request: the ask, the author's
 # reply, the request-check sub-agent's check, the findings naming the request
 # id, and the code at the checked line, so the model checks every request
 # from one listing instead of querying the ledger and reading whole files.
