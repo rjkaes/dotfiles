@@ -11,14 +11,17 @@ local read_file = function(path)
     return content
 end
 
--- Read in the current background mode and set the background theme (default to
--- "light".)  Relies on the environment variable set by `bin/setbg`
+-- Ask macOS directly: `defaults read -g AppleInterfaceStyle` prints the style,
+-- exits 1 when unset (light). No shell or WezTerm involvement.
 local background_color = function()
     if vim.fn.has('mac') ~= 1 then
         return read_file(vim.fn.expand("$HOME/CloudStation/current_background_mode")) or 'light'
     end
 
-    return (vim.env.TERM_BACKGROUND_COLOR or 'light')
+    local handle = io.popen("defaults read -g AppleInterfaceStyle 2>/dev/null")
+    local style = handle:read("*l")
+    handle:close()
+    return (style == 'Dark') and 'dark' or 'light'
 end
 
 vim.opt.background = background_color()
