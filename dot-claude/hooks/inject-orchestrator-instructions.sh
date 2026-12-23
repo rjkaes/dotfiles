@@ -36,7 +36,7 @@ if [[ "${1:-}" == "session" ]]; then
   directive=$(<"$file")
 else
   event=UserPromptSubmit
-  directive="Orchestrator: deliverables and discovery go to subagents; orchestration artifacts are yours."
+  directive="Orchestrator: deliverables and discovery go to subagents; orchestration artifacts are yours. Replies: write bounds as ≤/≥ and ranges as [a, b); mark unconfirmed claims and where you looked. Both override the output style."
 fi
 
 jq -n \
