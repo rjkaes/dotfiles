@@ -1,4 +1,5 @@
 {
+  "attribution": false,
   "respectGitignore": true,
   "cleanupPeriodDays": 30,
   "skillListingMaxDescChars": 200,
@@ -49,7 +50,7 @@
   "skillOverrides": {
     "neovim": "off",
     "dataviz": "off",
-    "claude-api": "off",
+    "claude-api": "user-invocable-only",
     "plugin-authoring": "off",
     "workflow-authoring": "off",
     "context-mode-workflow": "off",
