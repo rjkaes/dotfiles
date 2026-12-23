@@ -219,6 +219,24 @@
         "hooks": [
           {
             "type": "command",
+            "command": "/Users/rjk/.claude/hooks/shell-guard"
+          }
+        ]
+      },
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/rjk/.claude/hooks/spec-guard"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
             "command": "/Users/rjk/.claude/hooks/docs-gate"
           }
         ]
@@ -238,6 +256,16 @@
           {
             "type": "command",
             "command": "/Users/rjk/.claude/hooks/handback-size-guard"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/rjk/.claude/hooks/notes-guard"
           }
         ]
       }

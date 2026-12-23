@@ -1,0 +1,16 @@
+#!/bin/bash
+# Self-check for shell-guard, spec-guard and notes-guard. Exits non-zero on the first wrong verdict.
+set -uo pipefail
+d=$(cd "$(dirname "$0")" && pwd); w=$(mktemp -d); trap 'rm -rf "$w"' EXIT; export TMPDIR="$w"
+verdict() { if rg -q deny; then echo deny; else echo pass; fi; }
+sg() { r=$(jq -n --arg c "$2" '{tool_input:{command:$c}}' | "$d/shell-guard" | verdict); [ "$r" = "$1" ] || { echo "FAIL shell $1: $2"; exit 1; }; }
+sg deny 'grep -rn x src'; sg deny 'ls | grep x'; sg deny "cd '/a b' && awk '{print}' f"; sg deny "sed -i '' s/a/b/ f"
+sg deny 'echo x > /tmp/y'; sg deny 'echo x | tee -a /tmp/y'
+sg pass "rg 'a|grep' src"; sg pass 'git grep x'; sg pass 'sed -n 1,5p f'; sg pass 'echo x > tmp/y'; sg pass 'echo x > /a/tmp/y'; sg pass 'git commit -m "use rg; grep is slow"'
+sp() { r=$(jq -n --arg p "$2" --arg t "$3" --arg i "$4" '{tool_input:{file_path:$p},transcript_path:$t,session_id:$i}' | "$d/spec-guard" | verdict); [ "$r" = "$1" ] || { echo "FAIL spec $1: $2"; exit 1; }; }
+echo '{}' >"$w/none"; echo '{"name":"Skill","input":{"skill":"spec-format"}}' >"$w/skill"; echo '{"code":"tools.Skill({skill: \"spec-format\"})"}' >"$w/repl"
+sp deny /r/docs/plans/a.md "$w/none" a; sp pass /r/docs/plans/a.md "$w/none" a; sp deny /r/docs/x-design.md "$w/none" b; sp pass /r/docs/plans/a.md "$w/skill" c; sp pass /r/docs/plans/a.md "$w/repl" d; sp pass /r/src/a.md "$w/none" e
+nt() { jq -n --arg t "$2" --arg i "$3" --argjson a "$4" '{transcript_path:$t,session_id:$i,stop_hook_active:$a}' | "$d/notes-guard" 2>/dev/null; r=$?; [ "$r" = "$1" ] || { echo "FAIL notes want $1 got $r: $2 $3"; exit 1; }; }
+for _ in $(seq 30); do echo '{"type":"tool_use"}'; done >"$w/busy"; { cat "$w/busy"; echo '{"file_path":"/r/tmp/n.md"}'; } >"$w/noted"
+nt 0 "$w/busy" c true; nt 2 "$w/busy" a false; nt 0 "$w/busy" a false; nt 0 "$w/noted" b false; nt 0 "$w/none" d false
+echo "all hook checks pass"

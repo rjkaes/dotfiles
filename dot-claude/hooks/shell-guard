@@ -1,0 +1,18 @@
+#!/opt/homebrew/bin/dash
+
+# Deny grep/awk/sed -i at command position, and shell writes to /tmp.
+# CLAUDE.md "Shell" states the rules; Explore and Plan never load CLAUDE.md.
+# Quoted text is blanked first, so patterns and messages do not trip it.
+# shortcut: heredoc bodies are not stripped, parse the command if they trip it.
+
+exec /opt/homebrew/bin/jq -c '
+  def deny($r): {hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$r}};
+  (.tool_input.command // "") as $raw
+  | ($raw | gsub("\\x27[^\\x27]*\\x27|\"[^\"]*\""; "Q")) as $c
+  | "(^|[;&|(]\\s*)" as $pos
+  | if $c | test($pos + "[ef]?grep\\b") then deny("Use rg, not grep.")
+    elif $c | test($pos + "awk\\b") then deny("Use perl, rg or jq, not awk.")
+    elif $c | test($pos + "sed\\s+(-\\w+\\s+)*-i") then deny("Use the Edit tool or perl -pi, not sed -i.")
+    elif $raw | test("(>|\\btee\\s+(-a\\s+)?)\\s*[\"\\x27]?(/private)?/tmp/") then deny("Write temp files to the repo tmp/, not /tmp.")
+    else empty end
+'

@@ -1,0 +1,16 @@
+#!/opt/homebrew/bin/dash
+
+# Deny a Write of a spec or plan file until spec-format is loaded.
+# At most one deny per agent: the transcript can lag, and a subagent may see
+# its parent's transcript, so a second deny could block a compliant agent.
+
+input=$(cat)
+field() { printf '%s' "$input" | /opt/homebrew/bin/jq -r "$1 // empty"; }
+field .tool_input.file_path | /opt/homebrew/bin/rg -q '(spec|plan)s/[^/]*\.md$|-(design|plan|spec)\.md$' || exit 0
+log=$(field .transcript_path); id=$(field .session_id)$(field .agent_id)
+[ -r "$log" ] && [ -n "$id" ] || exit 0
+/opt/homebrew/bin/rg -q 'skill\\*"?: ?\\*"spec-format' "$log" && exit 0
+dir="${TMPDIR:-/tmp}/claude-spec-guard"
+[ -e "$dir/$id" ] && exit 0
+mkdir -p "$dir" && : >"$dir/$id"
+echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Load the spec-format skill, then retry this write."}}'

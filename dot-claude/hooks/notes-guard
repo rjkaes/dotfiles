@@ -1,0 +1,18 @@
+#!/opt/homebrew/bin/dash
+
+# Stop hook: once per session, after 30 tool calls with no tmp/*.md written,
+# send the agent back to record working notes (CLAUDE.md "Working notes").
+
+input=$(cat)
+log=$(printf '%s' "$input" | /opt/homebrew/bin/jq -r '.transcript_path // empty')
+id=$(printf '%s' "$input" | /opt/homebrew/bin/jq -r '.session_id // empty')
+active=$(printf '%s' "$input" | /opt/homebrew/bin/jq -r '.stop_hook_active // false')
+if [ "$active" != false ] || [ ! -r "$log" ] || [ -z "$id" ]; then exit 0; fi
+dir="${TMPDIR:-/tmp}/claude-notes-guard"
+[ -e "$dir/$id" ] && exit 0
+calls=$(/opt/homebrew/bin/rg -c '"type": ?"tool_use"' "$log" || echo 0)
+[ "$calls" -ge 30 ] || exit 0
+/opt/homebrew/bin/rg -q '"file_path": ?"[^"]*/tmp/[^"]*\.md"' "$log" && exit 0
+mkdir -p "$dir" && : >"$dir/$id"
+echo "$calls tool calls and no tmp/*.md note. Record decisions+why, rejected paths+why, open questions and command+result in tmp/<topic>.md. If nothing took 2 or more calls to find, say so and stop." >&2
+exit 2
