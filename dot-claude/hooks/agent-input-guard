@@ -9,8 +9,8 @@
 #      runs on that pin, which then gets rules 3-4 as if passed explicitly.
 #      An explicit model overrides the pin. superlite:<name> reads the pin
 #      from the installed superlite plugin's agents dir.
-#   3. model must be 'sonnet', 'haiku', or 'opus'. Anything else (notably
-#      'fable') is denied outright.
+#   3. model must be 'sonnet', 'haiku', 'opus', or 'fable'. fable needs an
+#      'ESCALATION:' line that names fable, with no agent exempt.
 #   4. opus needs an 'ESCALATION:' justification line in the prompt, except
 #      superlite:final-reviewer and superlite:fixer-opus: superlite pins them
 #      to opus by design and pastes its prime verbatim, so no line can be added.
@@ -60,8 +60,10 @@ printf '%s' "$input" | /opt/homebrew/bin/jq -c --arg pin "$pin" '
   # Unset model inherits the parent session Opus, bypassing the ESCALATION: rule.
   elif (.model // "") == "" then
     {hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:"set model: sonnet default, haiku for mechanical work, opus only with an ESCALATION: line. Agents whose frontmatter sets model: need none."}}
-  elif (.model | IN("sonnet", "haiku", "opus") | not) then
-    {hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:("model must be sonnet, haiku, or opus (opus needs an ESCALATION: line); not " + (.model | @json) + ".")}}
+  elif (.model | IN("sonnet", "haiku", "opus", "fable") | not) then
+    {hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:("model must be sonnet, haiku, opus, or fable (opus and fable need an ESCALATION: line); not " + (.model | @json) + ".")}}
+  elif .model == "fable" and ((.prompt // "") | test("(^|\n)[ \t]*ESCALATION:[^\n]*\\b(?i:fable)\\b") | not) then
+    {hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:"model=fable is only for explicit requests: needs a prompt line \"ESCALATION: <text naming fable>\". Else use model=sonnet."}}
   elif .model == "opus" and (.subagent_type | IN("superlite:final-reviewer", "superlite:fixer-opus") | not) and ((.prompt // "") | test("(^|\n)[ \t]*ESCALATION:[ \t]*\\S") | not) then
     {hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:"model=opus needs a prompt line \"ESCALATION: <why sonnet is insufficient or failed>\". Else use model=sonnet."}}
   else empty
