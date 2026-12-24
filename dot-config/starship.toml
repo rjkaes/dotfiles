@@ -3,7 +3,6 @@ command_timeout = 500
 add_newline = false
 # A minimal left prompt
 format = """${custom.parent_dir}$directory$character"""
-palette = "wormbytes"
 # move the rest of the prompt to the right
 right_format = """$git_branch$git_status$dotnet$ruby$cmd_duration"""
 
@@ -20,7 +19,7 @@ style = "bold blue"
 style = "bold magenta"
 
 [git_status]
-style = "bold orange"
+style = "bold yellow"
 
 [dotnet]
 style = "bold blue"
@@ -34,16 +33,4 @@ style = "bold yellow"
 [custom.parent_dir]
 command = "basename \"$(dirname \"$PWD\")\""
 when = true
-format = "\\[[$output](dimmed)\\] "
-
-[palettes.wormbytes]
-red = "#C7254E"
-green = "#27761B"
-yellow = "#A56C00"
-blue = "#0366D6"
-magenta = "#8250DF"
-cyan = "#0884A8"
-orange = "#C25D00"
-fg = "#1C1C1C"
-dim = "#858585"
-comment = "#6B6B6B"
+format = "\\[[$output](bright-black)\\] "

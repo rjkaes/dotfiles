@@ -56,29 +56,29 @@
 [delta "wormbytes-dark"]
     dark = true
     syntax-theme = none
-    file-style = "#61AFEF" bold                  ; blue
-    file-decoration-style = "#61AFEF" ul         ; blue underline
-    hunk-header-style = "#8A8A8A" italic         ; gray7
-    hunk-header-decoration-style = "#3A3A3A" box ; gray3
-    line-numbers-minus-style = "#E06C75"         ; red
-    line-numbers-plus-style = "#98C379"          ; green
-    line-numbers-zero-style = "#767676"          ; gray6
+    file-style = "#77C1FE" bold                  ; blue
+    file-decoration-style = "#77C1FE" ul         ; blue underline
+    hunk-header-style = "#BABABA" italic         ; gray7
+    hunk-header-decoration-style = "#606060" box ; gray4
+    line-numbers-minus-style = "#FEA0A4"         ; red
+    line-numbers-plus-style = "#9BC77C"          ; green
+    line-numbers-zero-style = "#9F9F9F"          ; gray6
     minus-style = syntax "#3A1520"               ; dark red-tinted bg
     minus-emph-style = syntax "#5C2030"          ; brighter red-tinted bg
     plus-style = syntax "#1A3020"                ; dark green-tinted bg
     plus-emph-style = syntax "#2A4A30"           ; brighter green-tinted bg
-    blame-palette = "#1a1b26" "#1C1C1C" "#262626" "#3A3A3A"
+    blame-palette = "#1c1b1a" "#262626" "#303030" "#3A3A3A"
 
 [delta "wormbytes-light"]
     light = true
     syntax-theme = none
-    file-style = "#0366D6" bold                  ; blue
-    file-decoration-style = "#0366D6" ul         ; blue underline
+    file-style = "#005FCB" bold                  ; blue
+    file-decoration-style = "#005FCB" ul         ; blue underline
     hunk-header-style = "#5C5C5C" italic         ; gray7
-    hunk-header-decoration-style = "#D4D4D4" box ; gray3
-    line-numbers-minus-style = "#C7254E"         ; red
-    line-numbers-plus-style = "#27761B"          ; green
-    line-numbers-zero-style = "#858585"          ; gray6
+    hunk-header-decoration-style = "#B8B8B8" box ; gray4
+    line-numbers-minus-style = "#BF1A48"         ; red
+    line-numbers-plus-style = "#237216"          ; green
+    line-numbers-zero-style = "#636363"          ; gray6
     minus-style = syntax "#FFE0E0"               ; light red-tinted bg
     minus-emph-style = syntax "#FFC0C0"          ; stronger red-tinted bg
     plus-style = syntax "#DAFFD8"                ; light green-tinted bg

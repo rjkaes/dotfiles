@@ -1,27 +1,27 @@
 # Wormbytes dark, matching dot-config/nvim/colors/wormbytes.lua.
 # A Ghostty theme is just a config file; referenced from ../config.ghostty.
 background = 1c1b1a
-foreground = E8E8E8
-cursor-color = 52ad70
+foreground = E4E4E4
+cursor-color = 69C485
 cursor-text = 1c1b1a
 selection-background = 2A2D3D
-selection-foreground = E8E8E8
+selection-foreground = E4E4E4
 
 # ansi (0-7)
 palette = 0=#1c1b1a
-palette = 1=#E06C75
-palette = 2=#98C379
+palette = 1=#FEA0A4
+palette = 2=#9BC77C
 palette = 3=#E5C07B
-palette = 4=#61AFEF
-palette = 5=#C678DD
-palette = 6=#56B6C2
-palette = 7=#E8E8E8
+palette = 4=#77C1FE
+palette = 5=#E99EFF
+palette = 6=#68C8D4
+palette = 7=#E4E4E4
 # brights (8-15)
-palette = 8=#4E4E4E
-palette = 9=#FF6B6B
+palette = 8=#9F9F9F
+palette = 9=#FEB3AE
 palette = 10=#A8E6A1
 palette = 11=#FFD93D
-palette = 12=#74C0FC
-palette = 13=#E8A0E8
+palette = 12=#8FCDFF
+palette = 13=#F7AEF6
 palette = 14=#66D9EF
-palette = 15=#FFFFFF
+palette = 15=#E4E4E4

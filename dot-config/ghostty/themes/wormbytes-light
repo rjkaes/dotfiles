@@ -2,26 +2,26 @@
 # A Ghostty theme is just a config file; referenced from ../config.ghostty.
 background = FAFAF8
 foreground = 1C1C1C
-cursor-color = 52ad70
+cursor-color = 28874D
 cursor-text = FFFFFF
 selection-background = C0BDB6
 selection-foreground = 1C1C1C
 
 # ansi (0-7)
 palette = 0=#FAFAF8
-palette = 1=#C7254E
-palette = 2=#27761B
-palette = 3=#8F5E00
-palette = 4=#0366D6
+palette = 1=#BF1A48
+palette = 2=#237216
+palette = 3=#845C02
+palette = 4=#005FCB
 palette = 5=#7239D1
-palette = 6=#07738F
+palette = 6=#066C87
 palette = 7=#1C1C1C
 # brights (8-15)
-palette = 8=#9E9E9E
-palette = 9=#D73A49
-palette = 10=#22863A
-palette = 11=#946D00
+palette = 8=#636363
+palette = 9=#C11B34
+palette = 10=#037429
+palette = 11=#716400
 palette = 12=#005CC5
 palette = 13=#6F42C1
-palette = 14=#047A9A
+palette = 14=#026C89
 palette = 15=#1C1C1C

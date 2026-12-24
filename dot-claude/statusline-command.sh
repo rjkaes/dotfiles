@@ -8,19 +8,19 @@ transcript=$(echo "$input" | jq -r '.transcript_path // ""')
 # Detect macOS dark mode
 if defaults read -g AppleInterfaceStyle &>/dev/null; then
     # Dark mode: matches wormbytes dark palette
-    BLUE='\033[38;2;97;175;239m'
-    MAGENTA='\033[38;2;198;120;221m'
-    ORANGE='\033[38;2;204;122;62m'
+    BLUE='\033[38;2;119;193;254m'
+    MAGENTA='\033[38;2;233;158;255m'
+    ORANGE='\033[38;2;247;168;106m'
     YELLOW='\033[38;2;229;192;123m'
-    GREEN='\033[38;2;152;195;121m'
-    DIM='\033[38;2;138;138;138m'
+    GREEN='\033[38;2;155;199;124m'
+    DIM='\033[38;2;186;186;186m'
 else
     # Light mode: deeper colors for light backgrounds
-    BLUE='\033[38;2;3;102;214m'
-    MAGENTA='\033[38;2;130;80;223m'
-    ORANGE='\033[38;2;194;93;0m'
-    YELLOW='\033[38;2;165;108;0m'
-    GREEN='\033[38;2;55;135;45m'
+    BLUE='\033[38;2;0;95;203m'
+    MAGENTA='\033[38;2;114;57;209m'
+    ORANGE='\033[38;2;175;63;0m'
+    YELLOW='\033[38;2;132;92;2m'
+    GREEN='\033[38;2;35;114;22m'
     DIM='\033[38;2;92;92;92m'
 fi
 BOLD='\033[1m'

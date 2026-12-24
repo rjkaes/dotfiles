@@ -14,59 +14,59 @@ local palettes = {
   dark = {
     -- Base colors
     bg = '#1c1b1a',      -- warm neutral dark
-    fg = '#E8E8E8',      -- white
+    fg = '#E4E4E4',      -- white
 
     -- Grays (Dark to Light)
     gray1 = '#141312',
     gray2 = '#262626',
-    gray3 = '#3A3A3A',
-    gray4 = '#4E4E4E',
+    gray3 = '#303030',
+    gray4 = '#606060',
     gray5 = '#626262',
-    gray6 = '#767676',
-    gray7 = '#8A8A8A',
-    gray8 = '#9E9E9E',
-    gray9 = '#B2B2B2',
+    gray6 = '#9F9F9F',
+    gray7 = '#BABABA',
+    gray8 = '#BEBEBE',
+    gray9 = '#C3C3C3',
     gray10 = '#C6C6C6',
     gray11 = '#DADADA',
 
     -- Meaningful accent colors
-    red = '#E06C75',        -- Soft red for errors/deletion
-    green = '#98C379',      -- Natural green for strings/addition
+    red = '#FEA0A4',        -- Soft red for errors/deletion
+    green = '#9BC77C',      -- Natural green for strings/addition
     yellow = '#E5C07B',     -- Warm yellow for warnings/types
-    blue = '#61AFEF',       -- Cool blue for keywords
-    magenta = '#C678DD',    -- Purple for functions/methods
-    cyan = '#56B6C2',       -- Teal for constants/preprocessor
-    orange = '#D4884A',     -- Red-orange for numbers/operators/special
+    blue = '#77C1FE',       -- Cool blue for keywords
+    magenta = '#E99EFF',    -- Purple for functions/methods
+    cyan = '#68C8D4',       -- Teal for constants/preprocessor
+    orange = '#F7A86A',     -- Red-orange for numbers/operators/special
 
     -- Brighter variants for emphasis
-    bright_red = '#FF6B6B',
+    bright_red = '#FEB3AE',
     bright_green = '#A8E6A1',
     bright_yellow = '#FFD93D',
-    bright_blue = '#74C0FC',
-    bright_magenta = '#E8A0E8',
+    bright_blue = '#8FCDFF',
+    bright_magenta = '#F7AEF6',
     bright_cyan = '#66D9EF',
-    bright_fg = '#FFFFFF',
+    bright_fg = '#E4E4E4',
 
     -- Special colors
-    error = '#E06C75',
+    error = '#FEA0A4',
     warning = '#E5C07B',
-    info = '#61AFEF',
-    hint = '#8A8A8A',
+    info = '#77C1FE',
+    hint = '#BABABA',
 
     -- UI Specifics
-    line_nr = '#838383',      -- gray6
+    line_nr = '#989898',      -- gray6
     pmenu_sel_fg = '#1c1b1a', -- bg (dark on yellow)
     pmenu_sel_bg = '#E5C07B', -- yellow
     search_fg = '#000000',    -- black (bg)
     search_bg = '#E5C07B',    -- yellow (same as accent, already light)
-    incsearch_bg = '#D4884A', -- orange
+    incsearch_bg = '#F7A86A', -- orange
     cursearch_bg = '#FFD93D',  -- bright yellow
     todo_bg = '#E5C07B',      -- yellow
     selection = '#2A2D3D',    -- tinted dark blue-gray
     cursor_line = '#2A2827',
 
     -- CodeCompanion
-    chat_header = '#E8E8E8',  -- white (fg)
+    chat_header = '#E4E4E4',  -- white (fg)
   },
   light = {
     -- Base colors
@@ -76,10 +76,10 @@ local palettes = {
     -- Grays (Light to Dark)
     gray1 = '#EEEEE8',
     gray2 = '#E8E8E8',
-    gray3 = '#D4D4D4',
+    gray3 = '#E0E0E0',
     gray4 = '#B8B8B8',
     gray5 = '#9E9E9E',
-    gray6 = '#858585',
+    gray6 = '#636363',
     gray7 = '#5C5C5C',
     gray8 = '#525252',
     gray9 = '#3A3A3A',
@@ -87,33 +87,33 @@ local palettes = {
     gray11 = '#1C1C1C',
 
     -- Meaningful accent colors (adjusted for light background)
-    red = '#C7254E',        -- Deep red for errors/deletion
-    green = '#27761B',      -- Rich green for strings/addition
-    yellow = '#946800',     -- Amber-gold for warnings/types
-    blue = '#0366D6',       -- Strong blue for keywords
+    red = '#BF1A48',        -- Deep red for errors/deletion
+    green = '#237216',      -- Rich green for strings/addition
+    yellow = '#845C02',     -- Amber-gold for warnings/types
+    blue = '#005FCB',       -- Strong blue for keywords
     magenta = '#7239D1',    -- Purple for functions/methods
-    cyan = '#07738F',       -- Teal for constants/preprocessor
-    orange = '#B04000',     -- Orange for numbers/operators/special
+    cyan = '#066C87',       -- Teal for constants/preprocessor
+    orange = '#AF3F00',     -- Orange for numbers/operators/special
 
     -- Brighter variants for emphasis
-    bright_red = '#D63545',
-    bright_green = '#228439',
-    bright_yellow = '#7E7000',
+    bright_red = '#C11B34',
+    bright_green = '#037429',
+    bright_yellow = '#716400',
     bright_blue = '#005CC5',
     bright_magenta = '#6F42C1',
-    bright_cyan = '#047A9A',
+    bright_cyan = '#026C89',
     bright_fg = '#1C1C1C',
 
     -- Special colors
-    error = '#C7254E',
-    warning = '#946800',
-    info = '#0366D6',
+    error = '#BF1A48',
+    warning = '#845C02',
+    info = '#005FCB',
     hint = '#5C5C5C',
 
     -- UI Specifics
     line_nr = '#737373',      -- gray6 (was gray5, too dim)
     pmenu_sel_fg = '#1C1C1C', -- fg (dark on gold)
-    pmenu_sel_bg = '#D4A017', -- gold
+    pmenu_sel_bg = '#DEA928', -- gold
     search_fg = '#1C1C1C',    -- black (fg)
     search_bg = '#F5E6A3',    -- light warm yellow
     incsearch_bg = '#F5CFA3', -- light warm orange
@@ -139,7 +139,7 @@ vim.g.terminal_color_4 = colors.blue
 vim.g.terminal_color_5 = colors.magenta
 vim.g.terminal_color_6 = colors.cyan
 vim.g.terminal_color_7 = colors.fg
-vim.g.terminal_color_8 = colors.gray4
+vim.g.terminal_color_8 = colors.gray6
 vim.g.terminal_color_9 = colors.bright_red
 vim.g.terminal_color_10 = colors.bright_green
 vim.g.terminal_color_11 = colors.bright_yellow
@@ -249,6 +249,7 @@ hi('DiffAdd',      { link = 'BaseSuccess' })
 hi('DiffChange',   { link = 'BaseWarn' })
 hi('DiffDelete',   { link = 'BaseError' })
 hi('DiffText',     { link = 'BaseInfo' })
+hi('Changed',      { link = 'BaseWarn' })
 
 hi('SpellBad',     { fg = colors.red, undercurl = true })
 hi('SpellCap',     { fg = colors.yellow, undercurl = true })
@@ -264,6 +265,7 @@ hi('Question',     { fg = colors.cyan, bold = true })
 hi('Conceal',      { link = 'BaseDim' })
 hi('Directory',    { link = 'BaseKeyword' })
 hi('NonText',      { link = 'BaseBorder' })
+hi('ComplHint',    { link = 'BaseComment' })
 hi('SpecialKey',   { link = 'BaseBorder' })
 hi('Title',        { fg = colors.blue, bold = true })
 hi('QuickFixLine', { fg = colors.fg, bg = colors.gray2 })
@@ -334,6 +336,7 @@ hi('LspReferenceText',  { bg = colors.gray2 })
 hi('LspReferenceRead',  { bg = colors.gray2 })
 hi('LspReferenceWrite', { bg = colors.gray3 })
 hi('LspSignatureActiveParameter', { fg = colors.orange, bold = true })
+hi('LspInlayHint',         { link = 'BaseDim' })
 hi('LspCodeLens',          { link = 'BaseDim' })
 hi('LspCodeLensSeparator', { link = 'BaseDim' })
 
