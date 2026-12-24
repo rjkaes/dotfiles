@@ -1,11 +1,35 @@
 local api = vim.api
-local background = vim.opt.background:get()
 
 vim.cmd([[colorscheme wormbytes]])
 
+local function color(group, attr)
+    return ('#%06x'):format(api.nvim_get_hl(0, { name = group, link = false })[attr])
+end
+
+-- A function, so lualine picks up the new colors when the background changes.
+local function wormbytes_statusline()
+    local b = { fg = color('TabLineSel', 'fg'), bg = color('TabLineSel', 'bg') }
+    local c = { fg = color('StatusLine', 'fg'), bg = color('StatusLine', 'bg') }
+    local inactive = { fg = color('StatusLineNC', 'fg'), bg = color('StatusLineNC', 'bg') }
+
+    local function mode(group)
+        return { a = { fg = color('Normal', 'bg'), bg = color(group, 'fg'), gui = 'bold' }, b = b, c = c }
+    end
+
+    return {
+        normal = mode('BaseKeyword'),
+        insert = mode('BaseString'),
+        visual = mode('BaseFunction'),
+        replace = mode('BaseError'),
+        command = mode('BaseType'),
+        terminal = mode('BaseConstant'),
+        inactive = { a = inactive, b = inactive, c = inactive },
+    }
+end
+
 require('lualine').setup({
     options = {
-        theme = "papercolor_" .. background,
+        theme = wormbytes_statusline,
         icons_enabled = true,
         section_separators = { "", "" },
         component_separators = { "│", "│" }
@@ -35,7 +59,7 @@ require('lualine').setup({
                         return 'Recording @' .. recording_register
                     end
                 end,
-                color = { fg = '#ff9e64', gui = 'bold' },
+                color = function() return { fg = color('BaseOperator', 'fg'), gui = 'bold' } end,
             },
         },
         lualine_x = { 'encoding', 'filetype' },
