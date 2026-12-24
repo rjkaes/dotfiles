@@ -16,7 +16,7 @@ truncate_to_repo = false
 style = "bold blue"
 
 [git_branch]
-style = "bold magenta"
+style = "bold purple"
 
 [git_status]
 style = "bold yellow"
