@@ -2,30 +2,6 @@
 vim.opt.pumblend = 0
 vim.opt.winblend = 0
 
--- figure out background color
-local read_file = function(path)
-    local file = io.open(path, "r")
-    if not file then return nil end
-    local content = file:read()
-    file:close()
-    return content
-end
-
--- Ask macOS directly: `defaults read -g AppleInterfaceStyle` prints the style,
--- exits 1 when unset (light). No shell or WezTerm involvement.
-local background_color = function()
-    if vim.fn.has('mac') ~= 1 then
-        return read_file(vim.fn.expand("$HOME/CloudStation/current_background_mode")) or 'light'
-    end
-
-    local handle = io.popen("defaults read -g AppleInterfaceStyle 2>/dev/null")
-    local style = handle:read("*l")
-    handle:close()
-    return (style == 'Dark') and 'dark' or 'light'
-end
-
-vim.opt.background = background_color()
-
 vim.opt.splitkeep = "screen"
 
 vim.opt.colorcolumn = "+1"
