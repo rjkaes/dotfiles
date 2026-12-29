@@ -5,6 +5,9 @@ vim.g.maplocalleader = ","
 -- Write and quit
 vim.keymap.set('n', 'ZZ', ':wq<cr>', { silent = true, desc = "Write and quit" })
 
+-- Quit all, prompting on unsaved buffers
+vim.keymap.set('n', 'ZA', '<cmd>confirm qa<cr>', { desc = "Quit all" })
+
 -- switch to using Perl standard regular expressions
 vim.keymap.set({ 'n', 'v' }, '/', '/\\v', { desc = "Search with very magic" })
 
