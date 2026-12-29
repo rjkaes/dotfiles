@@ -12,7 +12,7 @@ return {
         ---@module 'blink.cmp'
         ---@type blink.cmp.Config
         opts = {
-            snippets = { preset = 'default' },
+            snippets = { preset = 'luasnip' },
             completion = {
                 list = {
                     selection = { preselect = false, auto_insert = true },
@@ -71,7 +71,8 @@ return {
         'williamboman/mason-lspconfig.nvim',
         dependencies = { 'williamboman/mason.nvim' },
         opts = {
-            automatic_installation = true,
+            -- rustaceanvim starts rust-analyzer itself
+            automatic_enable = { exclude = { 'rust_analyzer' } },
             ensure_installed = servers,
         },
     },
@@ -89,7 +90,7 @@ return {
             -- Rounded borders on hover and signature help
             vim.o.winborder = 'rounded'
 
-            -- Enable servers (configs live in lsp/*.lua)
+            -- Enable servers (configs live in after/lsp/*.lua, to override nvim-lspconfig)
             vim.lsp.enable(servers)
 
             -- LSP keymaps (set on attach)
@@ -127,8 +128,6 @@ return {
                         { buffer = buf, desc = "Next Diagnostic" })
                     vim.keymap.set('n', '[d', function() vim.diagnostic.jump({ count = -1 }) end,
                         { buffer = buf, desc = "Prev Diagnostic" })
-                    vim.keymap.set('n', '<leader>e', vim.diagnostic.open_float,
-                        { buffer = buf, desc = "Diagnostic Float" })
                 end,
             })
             -- Diagnostic configuration (replaces legacy sign_define)

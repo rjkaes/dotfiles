@@ -26,9 +26,6 @@ vim.opt.tabstop = 4
 
 vim.opt.winwidth = 83 -- Give enough space for the gutter
 
--- Enable Cursor highlighting
-vim.opt.guicursor:append('a:Cursor/lCursor')
-
 vim.opt.rtp:append { '~/.fzf' }
 vim.opt.tags:append { './.git/tags;' }
 

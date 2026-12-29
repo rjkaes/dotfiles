@@ -49,8 +49,10 @@ return {
                 end, "Previous hunk")
 
                 -- Actions
-                map({ 'n', 'v' }, '<leader>hs', function() gs.stage_hunk() end, "Stage hunk")
-                map({ 'n', 'v' }, '<leader>hr', function() gs.reset_hunk() end, "Reset hunk")
+                map('n', '<leader>hs', function() gs.stage_hunk() end, "Stage hunk")
+                map('n', '<leader>hr', function() gs.reset_hunk() end, "Reset hunk")
+                map('v', '<leader>hs', function() gs.stage_hunk({ vim.fn.line('.'), vim.fn.line('v') }) end, "Stage selection")
+                map('v', '<leader>hr', function() gs.reset_hunk({ vim.fn.line('.'), vim.fn.line('v') }) end, "Reset selection")
                 map('n', '<leader>hS', function() gs.stage_buffer() end, "Stage buffer")
                 map('n', '<leader>hu', function() gs.undo_stage_hunk() end, "Undo stage hunk")
                 map('n', '<leader>hR', function() gs.reset_buffer() end, "Reset buffer")

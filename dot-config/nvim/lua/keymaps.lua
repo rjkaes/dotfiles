@@ -5,9 +5,6 @@ vim.g.maplocalleader = ","
 -- Write and quit
 vim.keymap.set('n', 'ZZ', ':wq<cr>', { silent = true, desc = "Write and quit" })
 
--- Quit everything!
-vim.keymap.set('n', 'QA', ':qa!<cr>', { desc = "Quit all without saving" })
-
 -- switch to using Perl standard regular expressions
 vim.keymap.set({ 'n', 'v' }, '/', '/\\v', { desc = "Search with very magic" })
 
@@ -43,7 +40,7 @@ vim.keymap.set('v', '<leader>y', '"+y', { desc = "Copy to system clipboard" })
 vim.keymap.set('n', '<leader>gb', ':Git blame<cr>', { desc = "Git blame" })
 vim.keymap.set('n', '<leader>gci', ':Neogit kind=split_above<cr>', { desc = "Open Neogit" })
 vim.keymap.set('n', '<leader>gcc', ':Git commit<cr>', { desc = "Git commit" })
-vim.keymap.set('n', '<leader>gco', ':Gcheckout<cr>', { desc = "Git checkout" })
+vim.keymap.set('n', '<leader>gco', ':Git checkout<space>', { desc = "Git checkout" })
 vim.keymap.set('n', '<leader>gd', ':Gvdiffsplit<CR>', { desc = "Git diff split" })
 vim.keymap.set('n', '<leader>gg', ':grep<space>', { desc = "Grep" })
 vim.keymap.set('n', '<leader>gm', ':GMove<cr>', { desc = "Git move" })
@@ -74,9 +71,9 @@ end, { desc = "Previous todo comment" })
 -- Code Companion
 vim.keymap.set("n", "<C-a>", "<cmd>CodeCompanionActions<cr>", { noremap = true, silent = true, desc = "CodeCompanion actions" })
 vim.keymap.set("v", "<C-a>", "<cmd>CodeCompanionActions<cr>", { noremap = true, silent = true, desc = "CodeCompanion actions" })
-vim.keymap.set("n", "<LocalLeader>a", "<cmd>CodeCompanionToggle<cr>", { noremap = true, silent = true, desc = "Toggle CodeCompanion" })
-vim.keymap.set("v", "<LocalLeader>a", "<cmd>CodeCompanionToggle<cr>", { noremap = true, silent = true, desc = "Toggle CodeCompanion" })
-vim.keymap.set("v", "ga", "<cmd>CodeCompanionAdd<cr>", { noremap = true, silent = true, desc = "Add to CodeCompanion" })
+vim.keymap.set("n", "<LocalLeader>a", "<cmd>CodeCompanionChat Toggle<cr>", { noremap = true, silent = true, desc = "Toggle CodeCompanion" })
+vim.keymap.set("v", "<LocalLeader>a", "<cmd>CodeCompanionChat Toggle<cr>", { noremap = true, silent = true, desc = "Toggle CodeCompanion" })
+vim.keymap.set("v", "ga", "<cmd>CodeCompanionChat Add<cr>", { noremap = true, silent = true, desc = "Add to CodeCompanion" })
 
 -- Expand 'cc' into 'CodeCompanion' in the command line
 vim.cmd([[cab cc CodeCompanion]])

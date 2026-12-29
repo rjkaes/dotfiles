@@ -30,9 +30,6 @@ vim.keymap.set("t", "<Esc>", [[<C-\><C-n>]], { desc = "Exit terminal mode" })
 vim.keymap.set("t", "<M-[>", "<Esc>", { desc = "Send Escape" })
 vim.keymap.set("t", "<C-v><Esc>", "<Esc>", { desc = "Send Escape" })
 
--- Change the default color for the terminal cursor to red
-vim.api.nvim_set_hl(0, "TermCursor", { ctermfg = "red", fg = "red" })
-
 -- Autocommands
 local ft_fugitive_group = vim.api.nvim_create_augroup("ft_fugitive", { clear = true })
 vim.api.nvim_create_autocmd({ "BufNewFile", "BufRead" }, {
@@ -113,7 +110,7 @@ vim.api.nvim_create_autocmd("TextYankPost", {
     pattern = "*",
     group = vimrc_ex_group,
     callback = function()
-        vim.hl.on_yank()
+        vim.hl.hl_op()
     end,
 })
 
