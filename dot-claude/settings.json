@@ -54,7 +54,6 @@
     "plugin-authoring": "off",
     "workflow-authoring": "off",
     "context-mode-workflow": "off",
-    "claude-mem-mcp": "off",
     "brutal-review": "off"
   },
   "deniedMcpServers": [
