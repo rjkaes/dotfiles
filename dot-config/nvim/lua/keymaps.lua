@@ -18,12 +18,6 @@ vim.keymap.set('n', 'g*', 'g*zz', { silent = true, desc = "Search partial word (
 -- open TODO file
 vim.keymap.set('n', '<leader>o', ':split TODO<cr>', { silent = true, desc = "Open TODO file" })
 
--- Move around splits with <c-hjkl>
-vim.keymap.set('n', '<c-j>', '<c-w>j', { desc = "Move to split below" })
-vim.keymap.set('n', '<c-k>', '<c-w>k', { desc = "Move to split above" })
-vim.keymap.set('n', '<c-h>', '<c-w>h', { desc = "Move to split left" })
-vim.keymap.set('n', '<c-l>', '<c-w>l', { desc = "Move to split right" })
-
 -- toggle between last two buffers (normally ctrl-shift-6)
 vim.keymap.set('n', '<leader><tab>', '<c-^>', { silent = true, desc = "Switch to alternate buffer" })
 
